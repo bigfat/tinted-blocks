@@ -1,222 +1,118 @@
-
+import { editorLivePreviewField } from 'obsidian';
 import { RangeSetBuilder } from '@codemirror/state';
-import { Decoration, DecorationSet, EditorView, ViewPlugin, ViewUpdate } from '@codemirror/view';
+import { Decoration, type DecorationSet, EditorView, ViewPlugin, type ViewUpdate } from '@codemirror/view';
 import { syntaxTree } from '@codemirror/language';
-import { TintedBlocksSettings } from './settings';
+import { highlights } from './syntax';
 
-// Interface to avoid circular dependency
-interface IPlugin {
-    settings: TintedBlocksSettings;
-}
-
-// ============================================================
-// 2. Inline Highlighting
-// ============================================================
-
-export function createInlineHighlighter(plugin: IPlugin) {
-    return ViewPlugin.fromClass(class {
-        decorations: DecorationSet;
-        
-        constructor(view: EditorView) {
-            this.decorations = this.buildDecorations(view);
-        }
-
-        update(update: ViewUpdate) {
-            if (update.docChanged || update.viewportChanged || update.selectionSet) {
-                this.decorations = this.buildDecorations(update.view);
-            }
-        }
-
-        buildDecorations(view: EditorView): DecorationSet {
-            const builder = new RangeSetBuilder<Decoration>();
-            if (plugin && !plugin.settings.enableInlineHighlight) return builder.finish();
-
-            const { state } = view;
-            const doc = state.doc;
-            const selection = state.selection.main;
-            
-            // Check view mode
-            const isLivePreview = view.dom.closest('.is-live-preview');
-            
-            // Marker configuration
-            const marker = plugin ? plugin.settings.inlineMarker : '::';
-            const escapedMarker = marker.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-            
-            // Regex: ::(?:([rgbycm]):)?(.*?)::
-            const regex = new RegExp(`${escapedMarker}(?:([rgbycm]):)?(.*?)${escapedMarker}`, 'g');
-            
-            // Iterate over visible ranges for performance
-            for (const { from, to } of view.visibleRanges) {
-                const rangeText = doc.sliceString(from, to);
-                let match;
-                
-                while ((match = regex.exec(rangeText)) !== null) {
-                    const matchStart = from + match.index;
-                    const fullMatch = match[0];
-                    const matchEnd = matchStart + fullMatch.length;
-
-                    // Check if inside code block/inline code
-                    const tree = syntaxTree(state);
-                    // Resolve at start + 1 to be safely inside the match (in case match starts at boundary)
-                    const node = tree.resolveInner(matchStart + 1, -1);
-                    const nodeName = node.type.name;
-                    if (nodeName.includes("code") || nodeName.includes("Code") || nodeName.includes("math")) {
-                        continue;
-                    }
-                    
-                    const colorCode = match[1]; // r, g, b, y, c, m or undefined
-                    const content = match[2] || "";
-                    
-                    // CodeMirror cannot mark a zero-length range.
-                    if (content === "") {
-                         continue;
-                    }
-
-                    // Determine Color Class
-                    let colorClass = 'tinted-inline-yellow'; // default
-                    if (colorCode === 'r') colorClass = 'tinted-inline-red';
-                    if (colorCode === 'g') colorClass = 'tinted-inline-green';
-                    if (colorCode === 'b') colorClass = 'tinted-inline-blue';
-                    if (colorCode === 'y') colorClass = 'tinted-inline-yellow';
-                    if (colorCode === 'c') colorClass = 'tinted-inline-cyan';
-                    if (colorCode === 'm') colorClass = 'tinted-inline-magenta';
-                    
-                    // Check cursor position
-                    const isCursorInside = selection.head >= matchStart && selection.head <= matchEnd;
-                    
-                    // Calculate sub-ranges
-                    const endMarkerLen = marker.length;
-                    const contentLen = content.length;
-                    const startMarkerLen = fullMatch.length - contentLen - endMarkerLen;
-                    
-                    const startMarkerFrom = matchStart;
-                    const startMarkerTo = matchStart + startMarkerLen;
-                    
-                    const contentFrom = startMarkerTo;
-                    const contentTo = contentFrom + contentLen;
-                    
-                    const endMarkerFrom = contentTo;
-                    const endMarkerTo = matchEnd;
-                    
-                    // Add Decorations
-                    
-                    // If Source Mode (not Live Preview), we ALWAYS show markers (no auto-hide).
-                    // If Live Preview, we show markers only if cursor is inside.
-                    const showMarkers = !isLivePreview || isCursorInside;
-
-                    if (showMarkers) {
-                        // 1. Start Marker (Visible)
-                        builder.add(startMarkerFrom, startMarkerTo, Decoration.mark({ 
-                            class: `tinted-inline-marker tinted-inline-visible tinted-inline-start ${colorClass}` 
-                        }));
-                        
-                        // 2. Content (Normal + Background)
-                        builder.add(contentFrom, contentTo, Decoration.mark({ 
-                            class: `tinted-inline-content ${colorClass}` 
-                        }));
-                        
-                        // 3. End Marker (Visible)
-                        builder.add(endMarkerFrom, endMarkerTo, Decoration.mark({ 
-                            class: `tinted-inline-marker tinted-inline-visible tinted-inline-end ${colorClass}` 
-                        }));
-                        
-                        // 4. If we have offset content, we need to hide the offset markers if we are showing the visible markers?
-                        // Actually, if we show markers, we just show them.
-                        
-                    } else {
-                        // Cursor outside (Live Preview only): Hide markers, show content
-                        builder.add(startMarkerFrom, startMarkerTo, Decoration.replace({})); 
-                        builder.add(contentFrom, contentTo, Decoration.mark({ class: `tinted-inline ${colorClass}` }));
-                        builder.add(endMarkerFrom, endMarkerTo, Decoration.replace({}));
-                    }
+export function createInlineHighlighter(marker: string) {
+    function decorate(view: EditorView) {
+        const { state } = view;
+        const builder = new RangeSetBuilder<Decoration>();
+        const live = state.field(editorLivePreviewField, false) ?? view.dom.closest('.is-live-preview');
+        const tree = syntaxTree(state);
+        const head = state.selection.main.head;
+        let lastLine = 0;
+        for (const { from, to } of view.visibleRanges) {
+            const first = Math.max(lastLine + 1, state.doc.lineAt(from).number);
+            lastLine = state.doc.lineAt(to).number;
+            for (let i = first; i <= lastLine; i++) {
+                const line = state.doc.line(i);
+                if (!line.text.includes(marker)) continue;
+                for (const match of highlights(line.text, marker)) {
+                    const a = line.from + match.from, b = line.from + match.to;
+                    const start = line.from + match.start, end = line.from + match.end;
+                    if ([a + 1, b - 1].some(pos => /code|math/i.test(tree.resolveInner(pos, -1).name))) continue;
+                    const show = !live || (head >= a && head <= b);
+                    const color = ' tinted-inline-' + match.color;
+                    const delimiter = (edge: string) => show
+                        ? Decoration.mark({ class: 'tinted-inline-marker tinted-inline-' + edge + color })
+                        : Decoration.replace({});
+                    builder.add(a, start, delimiter('start'));
+                    builder.add(start, end, Decoration.mark({
+                        class: (show ? 'tinted-inline-content' : 'tinted-inline') + color
+                    }));
+                    builder.add(end, b, delimiter('end'));
                 }
             }
-            return builder.finish();
+        }
+        return builder.finish();
+    }
+    return ViewPlugin.fromClass(class {
+        decorations: DecorationSet;
+        constructor(view: EditorView) {
+            this.decorations = decorate(view);
+        }
+        update(update: ViewUpdate) {
+            if (update.docChanged || update.viewportChanged || update.selectionSet ||
+                syntaxTree(update.startState) !== syntaxTree(update.state) || update.transactions.some(tr => tr.reconfigured)) {
+                this.decorations = decorate(update.view);
+            }
         }
     }, {
-        // Wrap Markdown formatting in a single padded highlight. Older editors
-        // without the outer facet can still render ordinary decorations.
+        // Keep bold and italic syntax inside one highlight wherever supported.
         provide: extension => (EditorView.outerDecorations ?? EditorView.decorations).of(
             view => view.plugin(extension)?.decorations ?? Decoration.none
         )
     });
 }
 
-export function processInlineHighlight(element: HTMLElement, settings: TintedBlocksSettings) {
-    const marker = settings.inlineMarker; // "::"
-    const escapedMarker = marker.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-    // Regex: ::(?:([rgbycm]):)?(.*?)::
-    const regex = new RegExp(`${escapedMarker}(?:([rgbycm]):)?(.*?)${escapedMarker}`, 'g');
-
-    const walker = element.ownerDocument.createTreeWalker(element, NodeFilter.SHOW_TEXT, null);
-    let node = walker.nextNode();
-    const nodesToReplace: {node: Text, matches: RegExpMatchArray[]}[] = [];
-    
-    while (node) {
-        // Skip if inside code block or inline code
-        const parent = node.parentElement;
-        if (parent && (parent.tagName === 'CODE' || parent.tagName === 'PRE' || parent.closest('code') || parent.closest('pre'))) {
-            node = walker.nextNode();
-            continue;
+// Keep the original Markdown elements (including links and their handlers).
+// Find pairs across adjacent text nodes, then edit from right to left so
+// earlier offsets stay valid. Never match across code, paragraphs or breaks.
+export function processInlineHighlight(root: HTMLElement, marker: string) {
+    if (!marker || !root.textContent?.includes(marker)) return;
+    const parts: { node: Text; offset: number }[] = [];
+    let text = '';
+    function flush() {
+        if (!parts.length) return;
+        const matches = Array.from(highlights(text, marker));
+        let index = parts.length - 1;
+        for (const m of matches.reverse()) {
+            while (index > 0 && parts[index]!.offset >= m.to) index--;
+            for (let i = index; i >= 0; i--) {
+                const { node, offset } = parts[i]!;
+                const from = Math.max(0, m.from - offset);
+                const to = Math.min(node.length, m.to - offset);
+                if (to <= from) break;
+                const start = Math.max(from, m.start - offset);
+                const end = Math.min(to, m.end - offset);
+                if (end > start) {
+                    const span = createSpan({ cls: 'tinted-inline tinted-inline-' + m.color });
+                    if (offset > m.start) span.addClass('tinted-continued');
+                    if (offset + node.length < m.end) span.addClass('tinted-continues');
+                    span.textContent = node.data.slice(start, end);
+                    node.splitText(to);
+                    node.deleteData(from, to - from);
+                    node.after(span);
+                } else {
+                    node.deleteData(from, to - from);
+                }
+                if (offset <= m.from) break;
+            }
         }
-
+        parts.length = 0;
+        text = '';
+    }
+    function visit(node: Node) {
         if (node.nodeType === Node.TEXT_NODE) {
-             const text = node.textContent || "";
-             const matches: RegExpMatchArray[] = [];
-             let match;
-             regex.lastIndex = 0;
-             while ((match = regex.exec(text)) !== null) {
-                 matches.push(match);
-             }
-             
-             if (matches.length > 0) {
-                 nodesToReplace.push({ node: node as Text, matches });
-             }
+            const value = node.textContent ?? '';
+            if (value) {
+                parts.push({ node: node as Text, offset: text.length });
+                text += value;
+            }
+            return;
         }
-        node = walker.nextNode();
+        if (node.nodeType !== Node.ELEMENT_NODE) return;
+        const el = node as Element;
+        if (el.matches('pre, code, br, script, style, .math, .tinted-inline, .internal-embed')) {
+            flush();
+            return;
+        }
+        const boundary = el.matches('p, div, li, td, th, h1, h2, h3, h4, h5, h6, blockquote');
+        if (boundary) flush();
+        for (const child of Array.from(el.childNodes)) visit(child);
+        if (boundary) flush();
     }
-    
-    // Perform replacements
-    for (const { node, matches } of nodesToReplace) {
-         const fragment = createFragment();
-         let lastIndex = 0;
-         const text = node.textContent || "";
-         
-         for (const match of matches) {
-             if (match.index === undefined || !match[2]) continue;
-             const matchIndex = match.index;
-             
-             // Add text before match
-             if (matchIndex > lastIndex) {
-                 fragment.appendChild(element.ownerDocument.createTextNode(text.substring(lastIndex, matchIndex)));
-             }
-             
-             // Create span
-             const colorCode = match[1];
-             const content = match[2] || "";
-             
-             let colorClass = 'tinted-inline-yellow';
-             if (colorCode === 'r') colorClass = 'tinted-inline-red';
-             if (colorCode === 'g') colorClass = 'tinted-inline-green';
-             if (colorCode === 'b') colorClass = 'tinted-inline-blue';
-             if (colorCode === 'y') colorClass = 'tinted-inline-yellow';
-             if (colorCode === 'c') colorClass = 'tinted-inline-cyan';
-             if (colorCode === 'm') colorClass = 'tinted-inline-magenta';
-             
-             const span = createSpan();
-             span.className = `tinted-inline ${colorClass}`;
-             span.textContent = content;
-             
-             fragment.appendChild(span);
-             
-             lastIndex = matchIndex + match[0].length;
-         }
-         
-         // Add remaining text
-         if (lastIndex < text.length) {
-             fragment.appendChild(element.ownerDocument.createTextNode(text.substring(lastIndex)));
-         }
-         
-         node.parentNode?.replaceChild(fragment, node);
-    }
+    visit(root);
+    flush();
 }

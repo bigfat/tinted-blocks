@@ -40,6 +40,7 @@ jobs:
           test "$VERSION" = "$(node -p 'require("./manifest.json").version')"
           test "$VERSION" = "$(node -p 'require("./package.json").version')"
       - run: npm ci --ignore-scripts
+      - run: npm test
       - run: npm run lint
       - run: npm run build
       - uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6 # v4

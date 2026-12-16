@@ -1,763 +1,233 @@
-/* =========================================
-   Tinted Blocks - Core Styles
-   ========================================= */
-
-/* 
-   Base class for all block lines (start, mid, end).
-   We use CSS variables for dynamic coloring.
-   --tint-color: The main color (text color).
-*/
-.tinted-block {
-    /* Background is 10% of the text color */
-    background-color: color-mix(in srgb, var(--tint-color, var(--text-normal)) 10%, transparent) !important;
-    
-    /* Text color is the main color */
-    color: var(--tint-color, var(--text-normal)) !important;
-
-    /* Visual left/right inset WITHOUT affecting child layout:
-       Use transparent borders. */
-    border-left: 12px solid transparent !important;
-    border-right: 12px solid transparent !important;
-    
-    /* Ensure background covers the transparent border area */
-    background-clip: border-box !important;
-    
-    /* Ensure blocks look contiguous */
-    margin-top: 0 !important;
-    margin-bottom: 0 !important;
-    
-    /* Remove default borders if any */
-    border-top: none !important;
-    border-bottom: none !important;
-    position: relative !important;
-}
-
-/* 
-   Horizontal Rules inside Tinted Blocks
-   Target the HR line container explicitly.
-   We need to ensure this has higher specificity than Obsidian's default HR styles.
-   Obsidian often uses: .markdown-source-view.mod-cm6 .hr { background-color: ... }
-*/
-.tinted-block.hr,
-.cm-line.tinted-block.hr {
-    background-color: color-mix(in srgb, var(--tint-color, var(--text-normal)) 10%, transparent) !important;
-    display: block;
-    line-height: normal; /* Restore normal height */
+/* Shared color treatment. Transparent borders leave list indentation intact. */
+.markdown-source-view.mod-cm6 .cm-line.tinted-block,
+.markdown-preview-view .tinted-block-item,
+.tinted-block-item,
+.tinted-blocks-preview {
+    background-color: var(--background-secondary);
+    background-color: color-mix(in srgb, var(--tint-color) 10%, transparent);
+    color: var(--tint-color);
     position: relative;
-    /* Ensure child HR is hidden or repurposed */
+    overflow: visible;
 }
 
-/* Hide the default HR rendering if it's a border or background on a child */
-.tinted-block.hr hr,
+.markdown-source-view.mod-cm6 .cm-line.tinted-block {
+    border: 0 solid transparent;
+    border-inline-width: 12px;
+    background-clip: border-box;
+    margin-block: 0;
+}
+
+.markdown-source-view.mod-cm6 .cm-line.tinted-block.hr {
+    display: block;
+    line-height: normal;
+}
+
 .cm-line.tinted-block.hr hr {
-    display: none !important;
+    display: none;
 }
 
-/* Create our own line using ::after */
-.tinted-block.hr::after,
 .cm-line.tinted-block.hr::after {
     content: "";
     display: block;
     position: absolute;
-    top: 50%;
-    left: 0;
-    right: 0;
+    inset: 50% 0 auto;
     height: 1px;
-    background-color: color-mix(in srgb, var(--tint-color, var(--text-normal)) 20%, transparent); /* 80% transparent = 20% opacity */
-    transform: translateY(-50%);
+    background-color: color-mix(in srgb, var(--tint-color) 20%, transparent);
 }
 
-/* 
-   Live Preview List/Quote Fixes
-   Lists and blockquotes often use negative text-indent or margins.
-   We need to ensure they stay inside our padded block.
-*/
-.tinted-block .cm-formatting-list,
-.tinted-block .cm-formatting-quote {
-    /* Reset negative positioning if needed, but usually increasing padding on the container is enough.
-       However, if Obsidian uses absolute positioning for bullets: */
-    position: relative !important;
-    left: 0 !important;
+.cm-line.tinted-block .cm-formatting-list,
+.cm-line.tinted-block .cm-formatting-quote {
+    position: relative;
+    left: 0;
 }
 
-/* Ensure list items inside the block have enough padding */
-.tinted-block .cm-list-1,
-.tinted-block .cm-list-2,
-.tinted-block .cm-list-3,
-.tinted-block .cm-quote {
-    /* Add left padding to the content itself if it's pushed out? 
-       Actually, Obsidian's lists are often just spans inside the line.
-       The issue is likely that the bullet is in the "gutter" created by padding.
-       If we add padding to the line container, the bullet moves with it.
-       BUT if the bullet has negative margin-left, it might move "out" of the content box.
-       Since we set background on the container, we need to make sure the bullet is inside the background.
-    */
-}
+.cm-line.tinted-block-start { border-radius: 6px 6px 0 0; }
+.cm-line.tinted-block-end { border-radius: 0 0 6px 6px; }
 
-/* Force block display to contain floating/absolute children visually if needed */
-.tinted-block {
-    display: block !important;
-    /* Use box-decoration-break to handle wrapping if it were inline, but these are lines */
-}
-
-/* 
-   Start Line (Marker)
-*/
-.tinted-block-start {
-    /* Top rounded corners - Changed to 8px */
-    border-top-left-radius: 6px !important;
-    border-top-right-radius: 6px !important;
-    
-    /* Extra top padding - Changed to 12px */
-    padding-top: 0 !important;
-    
-    /* Font size 60% of standard text */
-    font-size: 67% !important;
-    /* Adjust line-height to match font size scaling, or inherit but usually smaller is better */
-    line-height: 1.2 !important; 
-    
-    /* Default: Text is hidden (transparent), but background remains */
-    color: transparent !important;
-    
-    /* Transition for smooth reveal */
+.markdown-source-view.mod-cm6 .cm-line.tinted-block:is(.tinted-block-start, .tinted-block-end) {
+    color: var(--tint-color);
+    color: color-mix(in srgb, var(--tint-color) 60%, transparent);
     transition: color 0.2s ease;
 }
 
-/* 
-   End Line (Marker)
-*/
-.tinted-block-end {
-    /* Bottom rounded corners - Changed to 8px */
-    border-bottom-left-radius: 6px !important;
-    border-bottom-right-radius: 6px !important;
-    
-    /* Extra bottom padding - Changed to 12px */
-    padding-bottom: 0 !important;
-    
-    /* Font size 60% */
-    font-size: 67% !important;
-    line-height: 1.2 !important;
-
-    /* Default: Text is hidden */
-    color: transparent !important;
-    
-    transition: color 0.2s ease;
+.markdown-source-view.mod-cm6.is-live-preview .cm-line.tinted-block:is(.tinted-block-start, .tinted-block-end) {
+    font-size: 67%;
+    line-height: 1.2;
 }
 
-/* 
-   Active State (Cursor Inside)
-   When the block is active (cursor inside), reveal marker text at 60% opacity of tint color
-*/
-.tinted-block-active.tinted-block-start,
-.tinted-block-active.tinted-block-end {
-    color: color-mix(in srgb, var(--tint-color, var(--text-normal)) 60%, transparent) !important;
+.markdown-source-view.mod-cm6.is-live-preview .cm-line.tinted-block:is(.tinted-block-start, .tinted-block-end):not(.tinted-block-active) {
+    color: transparent;
 }
 
-/* =========================================
-   Live Preview Fold Indicator Override
-   Target the standard Obsidian/CodeMirror fold indicator inside our tinted blocks
-   ========================================= */
-
-/* Ensure the container allows the arrow to be seen outside */
-.tinted-block {
-    overflow: visible !important;
-}
-
-/* Target the fold indicator specifically within our tinted blocks */
-.tinted-block .cm-fold-indicator {
-    /* 
-       Obsidian places this relative to the line.
-       We want to shift it further left.
-       Standard position is usually just inside the line or in the gutter.
-       If it's inside the line (as seen in DOM), we need to move it out.
-    */
-    position: absolute !important;
-    left: -36px !important;
-    z-index: 100 !important;
-    
-    /* Ensure it has size */
-    width: 24px !important;
-    height: 24px !important;
-    
-    /* Center icon */
-    display: flex !important;
-    align-items: center !important;
-    justify-content: center !important;
-}
-
-/* Ensure the icon itself is sized correctly */
-.tinted-block .cm-fold-indicator svg {
-    width: 10px !important;
-    height: 10px !important;
-}
-
-/* 
-   Collapsed State Customization 
-   When the block is folded (indicator is collapsed), the arrow turns right (handled by Obsidian).
-   We want to customize its color and the fold placeholder.
-*/
-
-/* The right arrow when collapsed */
-.tinted-block .cm-fold-indicator.is-collapsed,
-.tinted-block .cm-fold-indicator .collapse-icon.is-collapsed {
-    /* Set color to block tint color with 80% transparency (which means 20% opacity? No, "80% transparent" usually means faint. 
-       "80% transparent" -> 20% opacity. 
-       "Text color 80% transparent" -> color-mix(color, transparent 80%).
-    */
-    color: color-mix(in srgb, var(--tint-color, var(--text-normal)) 50%, transparent) !important; 
-    /* Let's try 50% first as 20% might be too invisible. 
-       User said "80% transparent", which implies very faint.
-       Or maybe they meant "80% opacity"?
-       "80% transparency" usually means alpha 0.2.
-       "80% opacity" means alpha 0.8.
-       Given it's an arrow, alpha 0.2 is very hard to see.
-       I'll assume they meant "80% opacity" (mostly visible) OR "20% opacity" (ghostly).
-       Let's split the difference: 60% opacity (40% transparent) for visibility, or strictly follow instructions.
-       
-       "80% transparent" = 20% opacity.
-    */
-    color: color-mix(in srgb, var(--tint-color, var(--text-normal)) 40%, transparent) !important; /* 60% transparent */
-}
-
-/* The fold placeholder "..." at the end of the line */
-.tinted-block .cm-foldPlaceholder {
-    background-color: transparent !important;
-    border: none !important;
-    
-    /* Text color: Block tint color with transparency */
-    color: color-mix(in srgb, var(--tint-color, var(--text-normal)) 40%, transparent) !important;
-    
-    /* Match font size if needed */
-    font-weight: bold;
-}
-
-/* =========================================
-   Reading View (Preview) - Class-Based Mode
-   ========================================= */
-
-/* The base class for all items in a block */
-.tinted-block-item {
-    background-color: color-mix(in srgb, var(--tint-color, var(--text-normal)) 10%, transparent) !important;
-    color: var(--tint-color, var(--text-normal)) !important;
-    
-    /* Box model adjustments */
-    padding-left: 12px !important;
-    padding-right: 12px !important;
-    
-    /* Simulate paragraph spacing with padding instead of margin to keep background continuous */
-    padding-top: 0.7em !important;
-    padding-bottom: 0.7em !important;
-    
-    margin-top: 0 !important;
-    margin-bottom: 0 !important;
-    
-    /* Ensure background fills width */
-    display: block !important;
-    position: relative !important;
-    
-    /* Remove default borders/radius */
-    border-radius: 0 !important;
-}
-
-/* CRITICAL: Remove margins from internal elements (p, ul, etc.) to prevent margin collapse creating white gaps */
-.tinted-block-item > * {
-    margin-top: 0 !important;
-    margin-bottom: 0 !important;
-}
-
-/* Ensure the parent container allows overflow so the arrow can be seen outside */
-.tinted-block-item-start,
-.tinted-block,
-.cm-line.tinted-block {
-    overflow: visible !important;
-}
-
-/* First item in the block */
-.tinted-block-item-start {
-    /* Top rounded corners */
-    border-top-left-radius: 8px !important;
-    border-top-right-radius: 8px !important;
-    
-    /* Extra Top padding for visual aesthetics */
-    padding-top: 12px !important;
-    
-    /* Add top margin back to separate from previous content in the doc */
-    margin-top: 1em !important;
-    
-    position: relative !important; /* Ensure absolute children are relative to this */
-}
-
-/* Last item in the block */
-.tinted-block-item-end {
-    /* Bottom rounded corners */
-    border-bottom-left-radius: 8px !important;
-    border-bottom-right-radius: 8px !important;
-    
-    /* Extra Bottom padding for visual aesthetics */
-    padding-bottom: 12px !important;
-    
-    /* Add bottom margin back to separate from next content in the doc */
-    margin-bottom: 1em !important;
-}
-
-/* Fix for lists inside items */
-.tinted-block-item ul,
-.tinted-block-item ol {
-    margin-top: 0 !important;
-    margin-bottom: 0 !important;
-    padding-left: 20px !important; /* Ensure bullets are visible */
-}
-
-/* =========================================
-   Collapse Indicator (Reading View)
-   ========================================= */
-
-/* 
-   CodeMirror Gutter Fold Arrow Customization for Tinted Blocks
-   
-   The arrow in Reading View (which we control via DOM injection) is .tinted-block-collapse-indicator.
-   I am moving it significantly left (-32px).
-*/
-
-.tinted-block-collapse-indicator {
+.markdown-source-view.mod-cm6 .cm-line.tinted-block .cm-fold-indicator {
     position: absolute;
-    left: -8px !important; 
-    
-    /* Transform method: In case 'left' is being constrained by a relative container */
-    transform: translateX(-50%); 
-    
-    /* Margin method: In case 'left' is ignored */
-    margin-left: -5px !important; /* Reduced margin */
-
-    top: 0.7em; 
+    left: -36px;
     width: 24px;
     height: 24px;
     display: flex;
     align-items: center;
     justify-content: center;
-    cursor: pointer;
-    opacity: 0; /* Changed back to hidden by default */
-    transition: opacity 0.2s ease;
-    
-    /* Ensure it's not clipped */
-    overflow: visible !important;
-    
+}
+
+.cm-line.tinted-block .cm-fold-indicator svg {
+    width: 10px;
+    height: 10px;
+}
+
+.cm-line.tinted-block .cm-fold-indicator.is-collapsed,
+.cm-line.tinted-block .cm-foldPlaceholder {
+    background-color: transparent;
+    border: none;
+    color: color-mix(in srgb, var(--tint-color) 40%, transparent);
+}
+
+/* Reading view */
+.tinted-block-item {
+    padding: 0.7em 12px;
+    margin-block: 0;
+}
+
+.markdown-rendered .tinted-block-item > :first-child,
+.tinted-block-item > :first-child {
+    margin-block: 0;
+}
+
+.tinted-block-item-start {
+    border-top-left-radius: 8px;
+    border-top-right-radius: 8px;
+    padding-top: 12px;
+    margin-top: 1em;
+}
+
+.tinted-block-item-end,
+.tinted-block-collapsed-bottom {
+    border-bottom-left-radius: 8px;
+    border-bottom-right-radius: 8px;
+    padding-bottom: 12px;
+    margin-bottom: 1em;
+}
+
+.markdown-rendered .tinted-block-item :is(ul, ol) {
+    margin-block: 0;
+    padding-inline-start: 20px;
+}
+
+.tinted-block-item > button.tinted-block-collapse-indicator {
+    position: absolute;
+    left: -25px;
+    top: 0.7em;
+    width: 24px;
+    height: 24px;
+    padding: 0;
+    background: transparent;
+    box-shadow: none;
+    opacity: 0;
     color: var(--text-muted);
-    font-size: 1rem;
-    z-index: 9999 !important; /* Maximum z-index */
-    pointer-events: auto !important; /* Ensure clickable */
+    cursor: pointer;
 }
 
-.tinted-block-collapse-indicator svg {
-    width: 16px !important; 
-    height: 16px !important;
-}
-
-/* Show on hover */
-.tinted-block-item-start:hover .tinted-block-collapse-indicator,
-.tinted-block-collapse-indicator:hover {
+.tinted-block-item:hover > button.tinted-block-collapse-indicator,
+.tinted-block-item > button.tinted-block-collapse-indicator:focus-visible,
+.tinted-block-folded > button.tinted-block-collapse-indicator,
+.is-mobile .tinted-block-item > button.tinted-block-collapse-indicator {
     opacity: 1;
 }
 
-/* Collapsed State */
-.tinted-block-item-start.is-collapsed {
-    /* Visual cue for collapsed state */
-    border-bottom-left-radius: 8px !important;
-    border-bottom-right-radius: 8px !important;
-    margin-bottom: 1em !important; /* Restore margin if it was collapsed */
+.tinted-block-item.tinted-block-folded > :first-child {
+    max-height: 1.5em;
+    overflow: hidden;
 }
 
-/* When collapsed, the indicator should be visible */
-.tinted-block-item-start.is-collapsed .tinted-block-collapse-indicator {
-    opacity: 1;
-    /* Match the color style of Live Preview when collapsed */
-    color: color-mix(in srgb, var(--tint-color, var(--text-normal)) 40%, transparent) !important;
+.markdown-rendered .tinted-block-hidden,
+.tinted-block-hidden,
+.tinted-cell-marker-wrapper {
+    display: none;
 }
 
-
-/* =========================================
-   Inline Highlighting
-   ========================================= */
-
-/* Base inline highlight class (default state, hidden markers) */
+/* One padded run across bold, italic and links. */
 .tinted-inline {
     border-radius: 4px;
-    padding: 0 4px; /* Horizontal padding for standalone content */
-    
-    /* Ensure line-height doesn't break layout but allows background to show */
-    line-height: 1.4;
-    display: inline;
-    
-    /* Box decoration break ensures background wraps correctly across lines */
-    -webkit-box-decoration-break: clone;
-    box-decoration-break: clone;
+    padding: 0 4px;
+    color: inherit;
 }
 
-/* 
-   Content part of the inline highlight when markers are visible
-   Needs to connect visually with markers
-*/
-.tinted-inline-content {
-    /* No border radius on sides where markers attach */
-    border-radius: 0;
-    padding-left: 2px;
-    padding-right: 2px;
+.tinted-inline.tinted-continued {
+    padding-inline-start: 0;
+    border-start-start-radius: 0;
+    border-end-start-radius: 0;
 }
 
-/* 
-   Markers 
-   These are the ::r: and :: parts.
-   They should look like they are part of the same block.
-*/
-.tinted-inline-marker {
-    /* Text color is faint - Direct transparency override */
-    /* Using !important to force override of parent color inheritance */
-    color: rgba(0, 0, 0, 0.3) !important; 
-    
-    /* Dark mode override via media query or theme class if possible, 
-       but standard Obsidian approach is using --text-faint which handles themes.
-       Let's trust --text-faint first, if not working, use specific opacity on color.
-    */
-    
-    /* If --text-faint is not faint enough, we force a transparent color. */
-    /* The problem with color-mix might be browser support or variable resolution. */
-    
-    /* Solution: Use text-fill-color if supported (standard in WebKit/Chrome/Electron) */
-    -webkit-text-fill-color: rgba(0, 0, 0, 0.33) !important; /* 67% transparent black */
-    
-    /* For dark mode support, we need white with transparency */
-    /* We can use CSS variable for base color */
+.tinted-inline.tinted-continues {
+    padding-inline-end: 0;
+    border-start-end-radius: 0;
+    border-end-end-radius: 0;
 }
 
-/* Theme-specific adjustments */
-.theme-dark .tinted-inline-marker {
-    -webkit-text-fill-color: rgba(255, 255, 255, 0.33) !important;
+.tinted-inline-content { padding-inline: 2px; }
+.tinted-inline-start { border-radius: 4px 0 0 4px; padding-inline: 4px 2px; }
+.tinted-inline-end { border-radius: 0 4px 4px 0; padding-inline: 2px 4px; }
+
+.cm-line .tinted-inline-marker,
+.cm-line .tinted-cell-marker-visible {
+    color: var(--text-faint);
+    -webkit-text-fill-color: var(--text-faint);
 }
 
-.theme-light .tinted-inline-marker {
-    -webkit-text-fill-color: rgba(0, 0, 0, 0.33) !important;
+.is-live-preview .tinted-cell-marker-visible { font-size: 0.75em; }
+
+/* Match the native alternating row and column specificity. */
+.tinted-inline,
+.tinted-inline-content,
+.tinted-inline-marker,
+.markdown-rendered table tr > :is(th, td)[data-tinted-cell],
+.markdown-source-view.mod-cm6 table tr > :is(th, td)[data-tinted-cell] {
+    background-color: var(--tinted-highlight);
 }
 
-/* Common properties */
-.tinted-inline-marker {
-    font-size: inherit !important;
-    vertical-align: baseline;
-    padding-top: 0; 
-    padding-bottom: 0;
-    line-height: inherit;
-}
+.tinted-inline-red,
+.tinted-cell-red { --tinted-highlight: rgba(255, 0, 0, 0.2); }
 
-/* Start Marker (Left side) */
-.tinted-inline-start {
-    /* Rounded left, square right */
-    border-top-left-radius: 4px;
-    border-bottom-left-radius: 4px;
-    border-top-right-radius: 0;
-    border-bottom-right-radius: 0;
-    
-    padding-left: 4px; /* Left padding for the block */
-    padding-right: 2px;
-    
-    /* Remove right margin to touch content */
-    margin-right: 0; 
-}
+.theme-dark .tinted-inline-red,
+.theme-dark .tinted-cell-red { --tinted-highlight: rgba(255, 60, 60, 0.25); }
 
-/* End Marker (Right side) */
-.tinted-inline-end {
-    /* Rounded right, square left */
-    border-top-right-radius: 4px;
-    border-bottom-right-radius: 4px;
-    border-top-left-radius: 0;
-    border-bottom-left-radius: 0;
-    
-    padding-right: 4px; /* Right padding for the block */
-    padding-left: 2px;
-    
-    /* Remove left margin to touch content */
-    margin-left: 0;
-}
+.tinted-inline-green,
+.tinted-cell-green { --tinted-highlight: rgba(0, 255, 0, 0.2); }
 
-/* When markers are hidden, the content needs full rounded corners */
-/* We can't easily select "content without markers" via CSS class alone unless we add a specific class for that case. 
-   But currently the content has .tinted-inline AND color class.
-   The markers have .tinted-inline-marker AND color class.
-*/
+.theme-dark .tinted-inline-green,
+.theme-dark .tinted-cell-green { --tinted-highlight: rgba(60, 255, 60, 0.25); }
 
-/* Colors - Highlighter style (Neon/Fluorescent) - Now Transparent */
-/* We want to keep original text color, but add a colored background with transparency. */
+.tinted-inline-blue,
+.tinted-cell-blue { --tinted-highlight: rgba(0, 100, 255, 0.2); }
 
-/* Default Text Color Reset: Allow inheriting from editor/preview */
-.tinted-inline {
-    color: inherit !important;
-}
+.theme-dark .tinted-inline-blue,
+.theme-dark .tinted-cell-blue { --tinted-highlight: rgba(60, 160, 255, 0.25); }
 
-/* Red */
-.tinted-inline-red {
-    background-color: rgba(255, 0, 0, 0.2) !important; /* Transparent Red */
-}
-.theme-dark .tinted-inline-red {
-    background-color: rgba(255, 60, 60, 0.25) !important; /* Slightly brighter for dark mode */
-}
+.tinted-inline-yellow,
+.tinted-cell-yellow { --tinted-highlight: rgba(255, 255, 0, 0.25); }
 
-/* Green */
-.tinted-inline-green {
-    background-color: rgba(0, 255, 0, 0.2) !important; /* Transparent Green */
-}
-.theme-dark .tinted-inline-green {
-    background-color: rgba(60, 255, 60, 0.25) !important;
-}
+.theme-dark .tinted-inline-yellow,
+.theme-dark .tinted-cell-yellow { --tinted-highlight: rgba(255, 255, 60, 0.25); }
 
-/* Blue */
-.tinted-inline-blue {
-    background-color: rgba(0, 100, 255, 0.2) !important; /* Transparent Blue */
-}
-.theme-dark .tinted-inline-blue {
-    background-color: rgba(60, 160, 255, 0.25) !important;
-}
+.tinted-inline-cyan,
+.tinted-cell-cyan { --tinted-highlight: rgba(0, 255, 255, 0.2); }
 
-/* Yellow */
-.tinted-inline-yellow {
-    background-color: rgba(255, 255, 0, 0.25) !important; /* Transparent Yellow */
-}
-.theme-dark .tinted-inline-yellow {
-    background-color: rgba(255, 255, 60, 0.25) !important;
-}
+.theme-dark .tinted-inline-cyan,
+.theme-dark .tinted-cell-cyan { --tinted-highlight: rgba(60, 255, 255, 0.25); }
 
-/* Cyan */
-.tinted-inline-cyan {
-    background-color: rgba(0, 255, 255, 0.2) !important; /* Transparent Cyan */
-}
-.theme-dark .tinted-inline-cyan {
-    background-color: rgba(60, 255, 255, 0.25) !important;
-}
+.tinted-inline-magenta,
+.tinted-cell-magenta { --tinted-highlight: rgba(255, 0, 255, 0.2); }
 
-/* Magenta */
-.tinted-inline-magenta {
-    background-color: rgba(255, 0, 255, 0.2) !important; /* Transparent Magenta */
-}
-.theme-dark .tinted-inline-magenta {
-    background-color: rgba(255, 60, 255, 0.25) !important;
-}
+.theme-dark .tinted-inline-magenta,
+.theme-dark .tinted-cell-magenta { --tinted-highlight: rgba(255, 60, 255, 0.25); }
 
-/* Gray/Auto (Ash) */
-.tinted-inline-gray {
-    background-color: rgba(128, 128, 128, 0.2) !important; /* Transparent Gray */
-}
-.theme-dark .tinted-inline-gray {
-    background-color: rgba(160, 160, 160, 0.25) !important;
-}
+.tinted-inline-gray,
+.tinted-cell-gray { --tinted-highlight: rgba(128, 128, 128, 0.2); }
 
-/* =========================================
-   Table Cell Tinting
-   ========================================= */
-/* Cell colors - Matching inline colors */
-/* Use !important to override theme striping or hover effects if desired, 
-   but usually we just want to set background. */
-
-.tinted-cell-red { background-color: rgba(255, 0, 0, 0.2) !important; }
-.theme-dark .tinted-cell-red { background-color: rgba(255, 60, 60, 0.25) !important; }
-
-.tinted-cell-green { background-color: rgba(0, 255, 0, 0.2) !important; }
-.theme-dark .tinted-cell-green { background-color: rgba(60, 255, 60, 0.25) !important; }
-
-.tinted-cell-blue { background-color: rgba(0, 100, 255, 0.2) !important; }
-.theme-dark .tinted-cell-blue { background-color: rgba(60, 160, 255, 0.25) !important; }
-
-.tinted-cell-yellow { background-color: rgba(255, 255, 0, 0.25) !important; }
-.theme-dark .tinted-cell-yellow { background-color: rgba(255, 255, 60, 0.25) !important; }
-
-.tinted-cell-cyan { background-color: rgba(0, 255, 255, 0.2) !important; }
-.theme-dark .tinted-cell-cyan { background-color: rgba(60, 255, 255, 0.25) !important; }
-
-.tinted-cell-magenta { background-color: rgba(255, 0, 255, 0.2) !important; }
-.theme-dark .tinted-cell-magenta { background-color: rgba(255, 60, 255, 0.25) !important; }
-
-.tinted-cell-gray { background-color: rgba(128, 128, 128, 0.2) !important; }
-.theme-dark .tinted-cell-gray { background-color: rgba(160, 160, 160, 0.25) !important; }
-
-
-/* Visible marker (when cursor inside) - Inline Highlight */
-.tinted-inline-visible {
-    /* Make text lighter/fainter (67% opacity / 33% visible) */
-    /* We override the default tinted-inline-marker color here */
-    color: rgba(0, 0, 0, 0.33) !important;
-    -webkit-text-fill-color: rgba(0, 0, 0, 0.33) !important;
-}
-
-/* Visible marker (when cursor inside) - Table Cell Tint */
-.tinted-cell-marker-visible {
-    /* Layout */
-    display: inline-block !important;
-    width: auto !important;
-    height: auto !important;
-    overflow: visible !important;
-    transform: scale(1) !important;
-    
-    /* Appearance */
-    /* Force a faint gray color with transparency - Align with inline highlight style */
-    color: rgba(0, 0, 0, 0.35) !important;
-    -webkit-text-fill-color: rgba(0, 0, 0, 0.35) !important;
-    
-    font-size: 0.75em !important;
-    font-weight: normal !important;
-    letter-spacing: 0.05em;
-    opacity: 1 !important; /* Color handles transparency */
-}
-
-/* Hidden marker (when cursor outside) - Table Cell Tint */
-.tinted-cell-marker-hidden {
-    /* Effectively hide the element and take up no space */
-    display: inline-block !important;
-    width: 0 !important;
-    height: 0 !important;
-    overflow: hidden !important;
-    transform: scale(0) !important;
-    
-    /* Double safety: make transparent */
-    color: transparent !important;
-    font-size: 0 !important;
-    
-    /* Remove padding/margins */
-    padding: 0 !important;
-    margin: 0 !important;
-}
-
-/* Table Cell Highlights in Source Mode */
-/* Ensure markers are visible and normal size in Source Mode, but keep them faint */
-.markdown-source-view:not(.is-live-preview) .tinted-cell-marker-visible {
-    /* Reset size only, keep default faint color */
-    font-size: 100% !important;
-    opacity: 1 !important; /* Ensure element is visible, color handles faintness */
-}
-
-/* Dark mode adjustment */
-@media (prefers-color-scheme: dark) {
-    .tinted-inline-visible,
-    .tinted-cell-marker-visible {
-        color: rgba(255, 255, 255, 0.33) !important;
-        -webkit-text-fill-color: rgba(255, 255, 255, 0.33) !important;
-    }
-}
-.theme-dark .tinted-inline-visible,
-.theme-dark .tinted-cell-marker-visible {
-    color: rgba(255, 255, 255, 0.33) !important;
-    -webkit-text-fill-color: rgba(255, 255, 255, 0.33) !important;
-}
-
-/* Source Mode Overrides */
-/* When NOT in Live Preview (i.e. Source Mode), reset styles to be visible and normal size */
-
-/* Block Highlights */
-.markdown-source-view:not(.is-live-preview) .tinted-block-start,
-.markdown-source-view:not(.is-live-preview) .tinted-block-end {
-    font-size: 100% !important;
-    /* Maintain transparency/faintness but reset size */
-    color: color-mix(in srgb, var(--tint-color, var(--text-normal)) 60%, transparent) !important;
-    line-height: inherit !important;
-}
-
-/* Inline Highlights in Source Mode */
-.markdown-source-view:not(.is-live-preview) .tinted-inline-marker,
-.markdown-source-view:not(.is-live-preview) .tinted-inline-visible {
-    font-size: 100% !important;
-    opacity: 1 !important;
-}
-
-/* =========================================
-   Settings Page Styles
-   ========================================= */
-
-.tinted-blocks-setting-header {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    margin-top: 20px;
-    margin-bottom: 10px;
-}
-
-.tinted-blocks-setting-header h3 {
-    margin: 0;
-    font-size: 1.2em;
-}
-
-.tinted-blocks-toggle {
-    border: none !important;
-    padding: 0 !important;
-}
-
-.tinted-blocks-code-block {
-    background-color: var(--background-primary-alt);
-    padding: 8px;
-    border-radius: 4px;
-    margin-top: 8px;
-    font-family: var(--font-monospace);
-    white-space: pre;
-}
+.theme-dark .tinted-inline-gray,
+.theme-dark .tinted-cell-gray { --tinted-highlight: rgba(160, 160, 160, 0.25); }
 
 .tinted-blocks-preview {
-    margin-top: 10px;
-    margin-bottom: 20px;
-    padding-top: 12px;
-    padding-bottom: 12px;
-    border-radius: 8px;
-}
-
-.tinted-blocks-error {
-    color: var(--text-error);
-    font-weight: bold;
-}
-
-.tinted-blocks-warning {
-    color: var(--text-warning);
-    font-size: 0.9em;
-    display: block;
-    margin-top: 5px;
-}
-
-/* =========================================
-   Reading View Collapse Helpers
-   ========================================= */
-
-.tinted-content-wrapper {
-    /* No default styles, just a container */
-}
-
-.tinted-content-wrapper.is-clamped {
-    display: block !important;
-    overflow: hidden !important;
-    max-height: 1.5em !important;
-    margin: 0 !important;
-    padding: 0 !important;
-}
-
-.tinted-content-wrapper.is-clamped > *:first-child {
-    margin-top: 0 !important;
-    padding-top: 0 !important;
-}
-
-/* Clamped state for multi-element content line */
-.tinted-block-clamped {
-    display: block !important;
-    max-height: 1.5em !important;
-    overflow: hidden !important;
-    min-height: 1.5em !important;
-    height: auto !important;
-    visibility: visible !important;
-}
-
-/* Hidden state for siblings */
-.tinted-block-hidden {
-    display: none !important;
-}
-
-/* Bottom rounded corners for collapsed state */
-.tinted-block-collapsed-bottom {
-    border-bottom-left-radius: 8px !important;
-    border-bottom-right-radius: 8px !important;
-    padding-bottom: 12px !important;
-}
-
-/* Utility to hide elements (replacing style.display = 'none') */
-.tinted-blocks-hidden {
-    display: none !important;
+    margin-top: 6px;
+    border-radius: 6px;
+    padding: 8px 12px;
 }

@@ -305,3 +305,22 @@ CodeMirror split a single highlight around strong and emphasis marks. Each of th
 - Built with npm run build and reloaded the plugin in the development vault. Invoked the registered block command, undo, redo, toggle off and undo again. Checked a caret, two lines, a selection ending at column zero, three partial lines, an empty line and EOF. All six restored the original document.
 - Inspected a Live Preview highlight containing bold and italic runs. Confirmed one wrapper with 4 px horizontal padding and zero padding on the inner formatting spans. The test note checksum was unchanged.
 - npm run lint returned no errors and one existing warning about settings search in Obsidian 1.13+.
+
+## 21. Editor and renderer review · 2026-12-16 · Unreleased
+
+### Findings and changes
+
+- Moving the caret rebuilt a full line map and rescanned the document for DOM patches. A shared CodeMirror state field now indexes complete blocks by line number. The renderer starts with a binary search and decorates visible lines only. Folding reads the same index. Plain edits reuse the index. Changes to line structure, fences or markers still perform one full scan.
+- The previous reading renderer held strong references to preview containers until plugin unload. Reading markers now have render children. A container has one direct-child observer, with a single pending animation frame. Replacing a paragraph unloads its old registration. The observer cannot see the decoration changes inside each paragraph.
+- Reading View formerly paired markers independently per text node, sometimes highlighting the text *between* two highlights. Both modes now use the same literal delimiter parser. It always advances, rejects empty delimiters and skips empty runs. Reading View preserves emphasis and link elements. Fenced examples are excluded from block detection.
+- Inline wrapping and unwrapping use a single transaction. Toggling inside an existing colored run removes its delimiters, including the color code. Multi-line toggles preserve empty lines. Stable command IDs now use Obsidian's editor callback.
+- The live table renderer coalesces work per frame. It avoids editing nested CodeMirror content and limits hidden prefixes to table cells. Native table markup is still a compatibility dependency. Test again after changes to Obsidian's table editor.
+- Switched from internal editor dispatch and settings navigation to public editor extensions, workspace updates, searchable setting definitions and written hotkey directions. Legacy settings rendering is retained. Markers are checked on load and on commit. The color input cannot inject other CSS declarations.
+- Removed all CSS important flags and the duplicate color declaration. Specific table selectors preserve tint on alternating columns. The checked-in release workflow now runs the regression suite before building.
+
+### Verification
+
+- A clean npm install from the lockfile produced a byte-identical bundle. Strict TypeScript, lint and six automated tests passed. Re-run with npm test, npm run lint and npm run build.
+- Tested in Obsidian 1.15.1 on macOS. Six block history scenarios passed. Verified emphasis, cell colors, horizontal rules, fenced examples, inline undo, feature toggles and restoration. Six consecutive preview renders kept three marker registrations and two fold controls. Exercised the light and dark palette selectors.
+- A separate CodeMirror state with 10,000 body lines retained its index through 300 cursor updates and 300 plain text insertions. Changing the color rebuilt the index. This check isolates the index and does not measure full editor rendering.
+- No mobile, third-party theme, legacy-app or remote directory scan was performed for this unreleased build.

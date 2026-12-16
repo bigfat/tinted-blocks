@@ -1,337 +1,151 @@
+import { PluginSettingTab, Setting, type App, type SettingDefinitionRender, type TextComponent } from 'obsidian';
+import type TintedBlocksPlugin from './main';
+import { validColor } from './syntax';
 
-import { App, PluginSettingTab, Setting, TextComponent, ColorComponent } from "obsidian";
-import TintedBlocksPlugin from "./main";
-import { InternalApp } from "./types";
+export const DEFAULT_SETTINGS = {
+    enableBlockTint: true,
+    blockStartMarker: '/--',
+    blockEndMarker: '--/',
+    defaultColor: '#555555',
+    enableInlineHighlight: true,
+    inlineMarker: '::',
+    enableTableTint: true
+};
+export type TintedBlocksSettings = typeof DEFAULT_SETTINGS;
+type Marker = 'blockStartMarker' | 'blockEndMarker' | 'inlineMarker';
+type Flag = 'enableBlockTint' | 'enableInlineHighlight' | 'enableTableTint';
 
-export interface TintedBlocksSettings {
-	enableBlockTint: boolean;
-	blockStartMarker: string;
-	blockEndMarker: string;
-	defaultColor: string;
-	
-	enableInlineHighlight: boolean;
-	inlineMarker: string;
-
-    enableTableTint: boolean;
+export function readSettings(data: unknown): TintedBlocksSettings {
+    const result = { ...DEFAULT_SETTINGS };
+    if (!data || typeof data !== 'object') return result;
+    const fields = data as Record<string, unknown>;
+    for (const key of ['enableBlockTint', 'enableInlineHighlight', 'enableTableTint'] as const) {
+        if (typeof fields[key] === 'boolean') result[key] = fields[key];
+    }
+    for (const key of ['blockStartMarker', 'blockEndMarker', 'inlineMarker'] as const) {
+        const value = fields[key];
+        if (typeof value === 'string' && value.trim() && !/[\r\n]/.test(value)) result[key] = value.trim();
+    }
+    if (result.blockEndMarker.startsWith(result.blockStartMarker)) {
+        result.blockStartMarker = DEFAULT_SETTINGS.blockStartMarker;
+        result.blockEndMarker = DEFAULT_SETTINGS.blockEndMarker;
+    }
+    if (typeof fields.defaultColor === 'string' && validColor(fields.defaultColor.trim())) {
+        result.defaultColor = fields.defaultColor.trim();
+    }
+    return result;
 }
 
-export const DEFAULT_SETTINGS: TintedBlocksSettings = {
-	enableBlockTint: true,
-	blockStartMarker: '/--',
-	blockEndMarker: '--/',
-	defaultColor: '#555555',
-	
-	enableInlineHighlight: true,
-	inlineMarker: '::',
-
-    enableTableTint: true,
-}
+type Row = Omit<SettingDefinitionRender, 'render' | 'visible'> & {
+    render: (setting: Setting) => void;
+    visible?: () => boolean;
+};
 
 export class TintedBlocksSettingTab extends PluginSettingTab {
-	plugin: TintedBlocksPlugin;
-
-	constructor(app: App, plugin: TintedBlocksPlugin) {
-		super(app, plugin);
-		this.plugin = plugin;
-	}
-
-    // Helper to convert short hex (#abc) to long hex (#aabbcc) for color picker
-    normalizeHex(color: string): string {
-        const c = color.trim();
-        if (/^#[0-9A-F]{3}$/i.test(c)) {
-            return '#' + c[1] + c[1] + c[2] + c[2] + c[3] + c[3];
-        }
-        if (/^#[0-9A-F]{6}$/i.test(c)) {
-            return c;
-        }
-        return c;
+    constructor(app: App, private owner: TintedBlocksPlugin) {
+        super(app, owner);
     }
 
-	display(): void {
-		const {containerEl} = this;
-
-		containerEl.empty();
-		
-		const helpDesc = createFragment();
-		helpDesc.append('You can assign hotkeys to "Tint block" and "Highlight text" commands in ');
-        // Use a button-like link that calls the API instead of URI
-        const link = helpDesc.createEl('a', {
-            text: 'Settings → hotkeys',
-            href: '#',
-        });
-        link.onclick = (e) => {
-            e.preventDefault();
-            // Access internal API to open settings tab
-            const app = this.app as InternalApp;
-            if (app.setting && app.setting.openTabById) {
-                app.setting.openTabById('hotkeys');
-            }
-        };
-		helpDesc.append('.');
-        helpDesc.createEl('br');
-        helpDesc.append("You can manually assign hotkeys to match Craft: Tint block (Cmd/Ctrl+Shift+'), Highlight text (Cmd/Ctrl+Shift+B).");
-
-		new Setting(containerEl)
-			.setName('Hotkeys')
-			.setDesc(helpDesc);
-
-		// --- Block Tinting Section ---
-        this.addBlockTintingSection(containerEl);
-
-		// --- Inline Highlighting Section ---
-        this.addInlineHighlightingSection(containerEl);
-
-        // --- Table Cell Tinting Section ---
-        this.addTableTintingSection(containerEl);
-	}
-
-    addBlockTintingSection(containerEl: HTMLElement) {
-        // Section Header with Toggle
-        const headerSetting = new Setting(containerEl)
-            .setName('Block tinting')
-            .setHeading();
-
-        // Container for detailed settings
-        const detailsDiv = containerEl.createDiv();
-        const toggleDetails = (show: boolean) => {
-            if (show) {
-                detailsDiv.classList.remove('tinted-blocks-hidden');
-            } else {
-                detailsDiv.classList.add('tinted-blocks-hidden');
-            }
-        };
-        toggleDetails(this.plugin.settings.enableBlockTint);
-
-        // Toggle Switch directly in header
-        headerSetting.addToggle(toggle => toggle
-                .setValue(this.plugin.settings.enableBlockTint)
-                .onChange(async (value) => {
-                    this.plugin.settings.enableBlockTint = value;
-                    await this.plugin.saveSettings();
-                    toggleDetails(value);
+    getSettingDefinitions(): Row[] {
+        const enabled = (key: Flag) => () => this.owner.settings[key];
+        const toggle = (name: string, key: Flag, desc: string): Row => ({
+            name, desc,
+            render: row => {
+                row.addToggle(control => control.setValue(this.owner.settings[key]).onChange(async value => {
+                    this.owner.settings[key] = value;
+                    await this.owner.saveSettings();
+                    if (typeof this.refreshDomState === 'function') this.refreshDomState();
+                    else this.display();
                 }));
-        
-		const blockUsageDesc = createFragment();
-        blockUsageDesc.append('Wrap content with markers. Syntax:');
-        const codeBlock = blockUsageDesc.createDiv({ cls: 'tinted-blocks-code-block' });
-        codeBlock.setText(`${this.plugin.settings.blockStartMarker}color\nYour text here...\n${this.plugin.settings.blockEndMarker}`);
-
-		new Setting(detailsDiv)
-			.setName('How to use')
-			.setDesc(blockUsageDesc);
-        
-        // Start/End Marker Logic
-		new Setting(detailsDiv)
-			.setName('Block start marker')
-			.setDesc('The marker that indicates the start of a tinted block.')
-			.addText(text => {
-                text
-				.setPlaceholder('/--')
-				.setValue(this.plugin.settings.blockStartMarker)
-				.onChange(async (value) => {
-                    let newValue = value;
-                    if (!newValue) {
-                        newValue = DEFAULT_SETTINGS.blockStartMarker;
-                    }
-					this.plugin.settings.blockStartMarker = newValue;
-                    validateMarkers();
-					await this.plugin.saveSettings();
-				});
-                
-                // Use explicit type for event to satisfy linter if needed, or rely on type inference
-                text.inputEl.addEventListener('blur', () => {
-                    if (!this.plugin.settings.blockStartMarker) {
-                        this.plugin.settings.blockStartMarker = DEFAULT_SETTINGS.blockStartMarker;
-                        text.setValue(DEFAULT_SETTINGS.blockStartMarker);
-                        validateMarkers();
-                        void this.plugin.saveSettings();
-                    }
+            }
+        });
+        const marker = (name: string, key: Marker): Row => ({
+            name,
+            visible: enabled(key === 'inlineMarker' ? 'enableInlineHighlight' : 'enableBlockTint'),
+            render: row => {
+                row.addText(field => {
+                    field.setPlaceholder(DEFAULT_SETTINGS[key]).setValue(this.owner.settings[key]);
+                    // Commit on change, not each keystroke. Keep incomplete delimiters out of the parser.
+                    field.inputEl.onchange = () => {
+                        const value = field.getValue().trim() || DEFAULT_SETTINGS[key];
+                        const next = { ...this.owner.settings, [key]: value };
+                        if (next.blockEndMarker.startsWith(next.blockStartMarker)) {
+                            row.setDesc('The end marker cannot begin with the start marker.');
+                            field.setValue(this.owner.settings[key]);
+                            return;
+                        }
+                        row.setDesc('');
+                        field.setValue(value);
+                        if (this.owner.settings[key] === value) return;
+                        this.owner.settings[key] = value;
+                        void this.owner.saveSettings();
+                    };
                 });
+            }
+        });
+        const s = this.owner.settings;
+        return [
+            { name: 'Hotkeys', desc: 'Assign “Tint block” and “Highlight text” in settings → hotkeys.',
+                render: () => {} },
+            toggle('Block tinting', 'enableBlockTint',
+                'Put ' + s.blockStartMarker + 'blue above the text and ' + s.blockEndMarker + ' below it.'),
+            marker('Block start marker', 'blockStartMarker'),
+            marker('Block end marker', 'blockEndMarker'),
+            { name: 'Default block color', visible: enabled('enableBlockTint'),
+                render: row => this.colorPicker(row) },
+            toggle('Inline highlighting', 'enableInlineHighlight',
+                'Try ' + s.inlineMarker + 'text' + s.inlineMarker + ' or ' + s.inlineMarker + 'g:text' + s.inlineMarker + '. Colors: r, g, b, y, c, m.'),
+            marker('Inline marker', 'inlineMarker'),
+            toggle('Table cell tinting', 'enableTableTint',
+                'Start a cell with :r: for red or :a: for gray. Experimental in live preview.')
+        ];
+    }
+
+    private colorPicker(row: Setting) {
+        const preview = row.descEl.createDiv({ cls: 'tinted-blocks-preview', text: 'Color preview' });
+        const show = (value: string) => preview.style.setProperty('--tint-color', value);
+        const save = (value: string) => {
+            show(value);
+            if (value === this.owner.settings.defaultColor) return;
+            this.owner.settings.defaultColor = value;
+            void this.owner.saveSettings();
+        };
+        const hex = (value: string) => /^#[\da-f]{3}$/i.test(value)
+            ? value.replace(/[\da-f]/gi, digit => digit + digit) : value;
+        let text: TextComponent;
+        show(this.owner.settings.defaultColor);
+        row.addText(input => { text = input.setValue(this.owner.settings.defaultColor); });
+        row.addColorPicker(picker => {
+            const sync = (value: string) => {
+                const expanded = hex(value);
+                if (/^#[\da-f]{6}$/i.test(expanded)) picker.setValue(expanded);
+            };
+            sync(this.owner.settings.defaultColor);
+            text.inputEl.onchange = () => {
+                const value = text.getValue().trim() || DEFAULT_SETTINGS.defaultColor;
+                if (!validColor(value)) {
+                    text.setValue(this.owner.settings.defaultColor);
+                    return;
+                }
+                text.setValue(value);
+                sync(value);
+                save(value);
+            };
+            picker.onChange(value => {
+                text.setValue(value);
+                save(value);
             });
-
-		const endMarkerSetting = new Setting(detailsDiv)
-			.setName('Block end marker')
-			.setDesc('The marker that indicates the end of a tinted block.')
-			.addText(text => {
-                text
-				.setPlaceholder('--/')
-				.setValue(this.plugin.settings.blockEndMarker)
-				.onChange(async (value) => {
-					this.plugin.settings.blockEndMarker = value;
-                    validateMarkers();
-					await this.plugin.saveSettings();
-				});
-
-                text.inputEl.addEventListener('blur', () => {
-                    if (!this.plugin.settings.blockEndMarker) {
-                        this.plugin.settings.blockEndMarker = DEFAULT_SETTINGS.blockEndMarker;
-                        text.setValue(DEFAULT_SETTINGS.blockEndMarker);
-                        validateMarkers();
-                        void this.plugin.saveSettings();
-                    }
-                });
-            });
-        
-        const validateMarkers = () => {
-            const start = this.plugin.settings.blockStartMarker;
-            const end = this.plugin.settings.blockEndMarker;
-            
-            if (start === end && start !== "") {
-                const desc = createFragment();
-                desc.createSpan({text: 'The marker that indicates the end of a tinted block. '});
-                desc.createSpan({text: 'Error: start and end markers cannot be the same!', cls: 'tinted-blocks-error'});
-                endMarkerSetting.setDesc(desc);
-            } else {
-                endMarkerSetting.setDesc('The marker that indicates the end of a tinted block.');
-            }
-        };
-        
-        validateMarkers();
-        
-        // Color Preview Container
-        const colorSetting = new Setting(detailsDiv)
-			.setName('Default block color')
-			.setDesc('The color used when no color is specified or the specified color is invalid.');
-
-        let textComponent: TextComponent | undefined;
-        let colorComponent: ColorComponent | undefined;
-
-        colorSetting.addText(text => {
-            textComponent = text;
-            text
-                .setPlaceholder('#555555')
-                .setValue(this.plugin.settings.defaultColor)
-                .onChange(async (value) => {
-                    this.plugin.settings.defaultColor = value;
-                    updatePreview(value);
-                    
-                    let hexForPicker = value;
-                    if (/^#[0-9A-F]{3}$/i.test(value)) {
-                        hexForPicker = '#' + value[1] + value[1] + value[2] + value[2] + value[3] + value[3];
-                    }
-
-                    if (/^#[0-9A-F]{6}$/i.test(hexForPicker)) {
-                         if (colorComponent) {
-                             colorComponent.setValue(hexForPicker);
-                             const colorInput = colorSetting.controlEl.querySelector('input[type="color"]') as HTMLInputElement;
-                             if (colorInput) {
-                                 colorInput.value = hexForPicker;
-                             }
-                         }
-                    }
-                    
-                    await this.plugin.saveSettings();
-                });
         });
-
-        colorSetting.addColorPicker(color => {
-            colorComponent = color;
-            color
-                .setValue(this.normalizeHex(this.plugin.settings.defaultColor))
-                .onChange(async (value) => {
-                    this.plugin.settings.defaultColor = value;
-                    if (textComponent) textComponent.setValue(value);
-                    updatePreview(value);
-                    await this.plugin.saveSettings();
-                });
-        });
-        
-        const previewEl = detailsDiv.createDiv({ cls: 'tinted-blocks-preview tinted-block' });
-        previewEl.style.setProperty('--tint-color', this.plugin.settings.defaultColor);
-        previewEl.createDiv({ text: 'This is a preview of the default color block.', cls: '' });
-        previewEl.createDiv({ text: 'It shows how text and background look.', cls: '' });
-
-        const updatePreview = (color: string) => {
-            previewEl.style.setProperty('--tint-color', color);
-        };
     }
 
-    addInlineHighlightingSection(containerEl: HTMLElement) {
-        // Section Header with Toggle
-        const headerSetting = new Setting(containerEl)
-            .setName('Inline highlighting')
-            .setHeading();
-
-        // Details Container
-        const detailsDiv = containerEl.createDiv();
-        const toggleDetails = (show: boolean) => {
-            if (show) {
-                detailsDiv.classList.remove('tinted-blocks-hidden');
-            } else {
-                detailsDiv.classList.add('tinted-blocks-hidden');
-            }
-        };
-        toggleDetails(this.plugin.settings.enableInlineHighlight);
-
-        // Toggle Switch
-        headerSetting.addToggle(toggle => toggle
-                .setValue(this.plugin.settings.enableInlineHighlight)
-                .onChange(async (value) => {
-                    this.plugin.settings.enableInlineHighlight = value;
-                    await this.plugin.saveSettings();
-                    toggleDetails(value);
-                }));
-
-        const inlineUsageDesc = createFragment();
-        inlineUsageDesc.append('Highlight text inline. Syntax: ');
-        inlineUsageDesc.createEl('code', {text: `${this.plugin.settings.inlineMarker}text${this.plugin.settings.inlineMarker}`});
-        inlineUsageDesc.append(' or ');
-        inlineUsageDesc.createEl('code', {text: `${this.plugin.settings.inlineMarker}g:text${this.plugin.settings.inlineMarker}`});
-        inlineUsageDesc.createEl('br');
-        inlineUsageDesc.append('Supported short color name: r, g, b, c, m, y');
-
-		new Setting(detailsDiv)
-			.setName('How to use')
-			.setDesc(inlineUsageDesc);
-
-		new Setting(detailsDiv)
-			.setName('Inline marker')
-			.setDesc('The marker used for inline highlighting (e.g., ::text::).')
-			.addText(text => text
-				.setPlaceholder('::')
-				.setValue(this.plugin.settings.inlineMarker)
-				.onChange(async (value) => {
-					this.plugin.settings.inlineMarker = value || DEFAULT_SETTINGS.inlineMarker;
-					await this.plugin.saveSettings();
-				}));
-    }
-
-    addTableTintingSection(containerEl: HTMLElement) {
-        // Section Header with Toggle
-        const headerSetting = new Setting(containerEl)
-            .setName('Table cell tinting')
-            .setHeading();
-
-        // Details Container
-        const detailsDiv = containerEl.createDiv();
-        const toggleDetails = (show: boolean) => {
-            if (show) {
-                detailsDiv.classList.remove('tinted-blocks-hidden');
-            } else {
-                detailsDiv.classList.add('tinted-blocks-hidden');
-            }
-        };
-        toggleDetails(this.plugin.settings.enableTableTint);
-
-        // Toggle Switch
-        headerSetting.addToggle(toggle => toggle
-                .setValue(this.plugin.settings.enableTableTint)
-                .onChange(async (value) => {
-                    this.plugin.settings.enableTableTint = value;
-                    await this.plugin.saveSettings();
-                    toggleDetails(value);
-                }));
-
-        const tableDesc = createFragment();
-        tableDesc.append('Add color to table cells. Syntax: ');
-        tableDesc.createEl('code', {text: '| :r: content |'});
-        tableDesc.createEl('br');
-        const warningSpan = tableDesc.createSpan({cls: 'tinted-blocks-warning'});
-        warningSpan.createSpan({text: '⚠️ '});
-        warningSpan.createSpan({text: 'This alpha feature relies on internal Obsidian structures and may break with future updates.'});
-
-		new Setting(detailsDiv)
-			.setName('How to use')
-			.setDesc(tableDesc);
+    // Obsidian before 1.13 renders settings imperatively.
+    display() {
+        this.containerEl.empty();
+        for (const item of this.getSettingDefinitions()) {
+            if (item.visible && !item.visible()) continue;
+            const row = new Setting(this.containerEl).setName(item.name);
+            if (item.desc) row.setDesc(item.desc);
+            item.render(row);
+        }
     }
 }

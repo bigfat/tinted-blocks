@@ -1,5 +1,8 @@
 {
 	"compilerOptions": {
+		"strict": true,
+		"noUnusedLocals": true,
+		"noUnusedParameters": true,
 		"baseUrl": "src",
 		"inlineSourceMap": true,
 		"inlineSources": true,
