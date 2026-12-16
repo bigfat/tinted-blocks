@@ -1,114 +1,78 @@
-# Tinted Blocks 🎨
+# Tinted Blocks
 
-> Add a splash of color to your Obsidian notes. Highlight blocks of text elegantly, just like in Notion or Craft, but with more power.
+Color a whole passage, mark a phrase, or tint a table cell in Obsidian. Your notes stay in Markdown, and the colors work offline.
 
-![Screenshot](screenshot/screenshot.png)
+[Install Tinted Blocks](https://community.obsidian.md/plugins/tinted-blocks) · [Watch the 12-second demo](./screenshot/tinted-blocks.mp4) · [Report a problem](https://github.com/bigfat/tinted-blocks/issues)
 
-**Tinted Blocks** allows you to wrap any content—paragraphs, lists, blockquotes—in a beautiful, colored container. It supports both **Live Preview** and **Reading View**, ensuring your notes look stunning in any mode.
+![In Live Preview, two lines become a teal block. A phrase containing bold and italic text gets a yellow highlight.](./screenshot/tinted-blocks.gif)
 
-## ✨ Features
+## Try it in your note
 
-- **Dynamic Block Coloring**: Use any valid CSS color name (`blue`, `red`, `gold`) or hex code (`#ff00aa`).
-- **Inline Highlighting**: Highlight text with color markers (Red, Green, Blue, Yellow, Cyan, Magenta).
-- **Table Cell Tinting**: Add background colors to individual table cells using simple markers.
-- **Clean Reading View**: All markers are completely removed in Reading View for a polished look.
-- **Rich Content Support**: Works perfectly with **bullet lists**, **numbered lists**, and **blockquotes** inside the colored block.
-- **Native Integration**: Use the **Command Palette**, **Right-Click Menu**, or customize **Hotkeys**.
+1. Select one or more lines, right-click, and choose **Tint block**.
+2. Type `teal` immediately after the opening `/--` to change the color.
+3. Select a few words and choose **Highlight text**. Move the cursor away to hide the markers in Live Preview.
 
----
+Both commands are also in the command palette. Run the same command again to remove the formatting. A single undo reverses the command.
 
-## 🚀 How to Use
+The demo uses custom Mac shortcuts. To set your own, go to **Settings → Hotkeys** and search for **Tinted Blocks**.
 
-### 1. Block Tinting
+## Markup reference
 
-Wrap entire paragraphs or sections in a colored block.
+### Color a block
 
-#### Syntax
-Type the start marker followed immediately by a color, write your content, and close with the end marker.
+Put each marker on its own line. Use a CSS color name or a hex color such as `#008080`. Keep the color next to the opening marker. A bare `/--` or an invalid color uses the default from settings.
 
-```markdown
-/--blue
-This is a blue block.
-It supports **Markdown** formatting.
+```md
+/--teal
+Start with the morning sun.
+Give the herbs six hours of light.
 --/
 ```
 
-**Strict Syntax Rules:**
-- **No Space**: You must type the color immediately after the marker (e.g., `/--red`, NOT `/-- red`).
-- **Valid CSS Colors**: Use standard CSS colors or hex codes.
-- **Fallback**: If you omit the color (`/--`) or use an invalid one, the block will use your **Default Block Color** setting.
+Blocks can include paragraphs, lists, quotes and dividers. Use the fold arrow to collapse a long block. Put separate blocks in separate paragraphs for Reading View. Nested blocks are not supported.
 
-#### The "Mouse" Way
-1. Select text.
-2. Right-click and choose **Tint block**.
-3. Or assign a custom hotkey in **Settings -> Hotkeys**. For example, you can use `Cmd/Ctrl + Shift + '` to match the behavior in Craft.
+### Highlight a phrase
 
-### 2. Inline Highlighting
-
-Highlight specific parts of a line, like using a highlighter pen.
-
-#### Syntax
-Surround your text with double colons `::`. You can specify a color code (`r`, `g`, `b`, `y`, `c`, `m`) followed by a colon.
-
-- **Default (Yellow)**: `::text::` → ![Yellow Highlight](https://placehold.co/80x20/ffffb3/000000?text=text)
-- **Red**: `::r:text::` → ![Red Highlight](https://placehold.co/80x20/ffb3b3/000000?text=text)
-- **Green**: `::g:text::` → ![Green Highlight](https://placehold.co/80x20/b3ffb3/000000?text=text)
-- **Blue**: `::b:text::` → ![Blue Highlight](https://placehold.co/80x20/b3d9ff/000000?text=text)
-- **Yellow**: `::y:text::` → ![Yellow Highlight](https://placehold.co/80x20/ffffb3/000000?text=text)
-- **Cyan**: `::c:text::` → ![Cyan Highlight](https://placehold.co/80x20/b3ffff/000000?text=text)
-- **Magenta**: `::m:text::` → ![Magenta Highlight](https://placehold.co/80x20/ffb3ff/000000?text=text)
-
-#### The "Mouse" Way
-1. Select text.
-2. Right-click and choose **Highlight text**. (Defaults to yellow).
-3. Or assign a custom hotkey in **Settings -> Hotkeys**. For example, you can use `Cmd/Ctrl + Shift + B` to match the behavior in Craft.
-
-### 3. Table Cell Tinting (Alpha)
-
-Add background colors to specific cells in a table.
-
-#### Syntax
-Add a color marker at the beginning of the cell content.
-
-```markdown
-| Header 1 | Header 2 |
-| --- | --- |
-| :r: Red Cell | :g: Green Cell |
-| Normal Cell | :b: Blue Cell |
+```md
+Plant ::**basil** and *mint*:: in separate pots.
+Water ::b:before noon:: and check ::r:dry soil:: first.
 ```
 
-Supported markers: `:r:` (Red), `:g:` (Green), `:b:` (Blue), `:y:` (Yellow), `:c:` (Cyan), `:m:` (Magenta), `:a:` (Gray/Default).
+The default highlight is yellow. Add a one-letter color code followed by a colon for a different color. Highlights stay on one line. Selecting several lines with **Highlight text** marks each nonempty line separately.
 
----
+| Color | Inline text | Table cell |
+| --- | --- | --- |
+| Yellow | `::text::` or `::y:text::` | `:y: text` |
+| Red | `::r:text::` | `:r: text` |
+| Green | `::g:text::` | `:g: text` |
+| Blue | `::b:text::` | `:b: text` |
+| Cyan | `::c:text::` | `:c: text` |
+| Magenta | `::m:text::` | `:m: text` |
+| Gray | — | `:a: text` |
 
-## ⚙️ Customization
+### Tint a table cell
 
-Go to **Settings** -> **Tinted Blocks** to configure:
-- **Block Start Marker**: Default is `/--`.
-- **Block End Marker**: Default is `--/`.
-- **Default Block Color**: Choose the color used when no specific color is provided (defaults to `#555555`).
-- **Inline Marker**: Default is `::`.
+Start a cell with a color code. This colors the full cell, including its empty space.
 
----
+```md
+| Plant | Next step |
+| --- | --- |
+| Basil | :g: Ready to plant |
+| Mint | :b: Add water |
+```
 
-## 🛠️ Development
+Table tinting is experimental in Live Preview. It depends on how Obsidian renders tables. Switch to Source mode to see and edit the literal markers.
 
-This plugin was built with TypeScript and uses the Obsidian API.
+## Settings and compatibility
 
-### Prerequisite
-- Node.js 24 LTS
-- npm
+In **Settings → Tinted Blocks**, turn the three features on or off independently, change the default block color, or choose custom markers. Changing a marker affects how existing notes are displayed. It does not rewrite your files.
 
-### Setup
-1. Clone the repository.
-2. Run `npm install` to install dependencies.
-3. Run `npm run dev` to start compilation in watch mode.
+In Live Preview, place the cursor inside a highlight or block to reveal its markers. Reading View hides matched markers. With the plugin disabled, the original text and markers remain in your notes.
 
-### Building
-Run `npm run build` to create a production build (`main.js`, `styles.css`, `manifest.json`).
+No account, network requests, or external services are required by the plugin.
 
----
+## Development
 
-<p align="center">
-  Made with ❤️ for the Obsidian Community.
-</p>
+Use Node.js 24 LTS and npm. Run `npm ci`, then `npm run dev` to watch for changes. Run `npm test`, `npm run lint`, and `npm run build` before submitting changes. The production build writes `main.js`. Install it alongside `manifest.json` and `styles.css` in a test vault.
+
+[Development log](./DEV_LOG.md) · [Releases](https://github.com/bigfat/tinted-blocks/releases) · [MIT license](./LICENSE)
