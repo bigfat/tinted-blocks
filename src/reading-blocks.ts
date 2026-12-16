@@ -1,6 +1,7 @@
 import { MarkdownRenderChild, setIcon, type MarkdownPostProcessorContext } from 'obsidian';
 import type { TintedBlocksSettings } from './settings';
 import { blockColor } from './syntax';
+import { sectionsOf, splitParagraph } from './reading-sections';
 
 interface Markers {
     start?: string;
@@ -108,7 +109,8 @@ class ReadingGroup {
             this.painted.clear();
             let range: HTMLElement[] = [];
             let color: string | undefined;
-            for (const section of Array.from(this.container.children) as HTMLElement[]) {
+            const children = Array.from(this.container.children) as HTMLElement[];
+            for (const section of children.flatMap(sectionsOf)) {
                 const info = markers.get(section);
                 if (info?.start) {
                     color = info.start;
@@ -145,22 +147,27 @@ export class ReadingBlocks {
         if (this.disposed) return;
         // Obsidian may reuse a section and replace its paragraph without
         // replacing the section itself (for example after a plugin reload).
-        const previous = markers.get(section);
-        if (previous?.hidden.some(node => section.contains(node))) return;
-        if (previous) {
+        if (this.children.has(section)) {
+            if (section.querySelector('.tinted-reading-marker')) return;
             this.children.get(section)?.unload();
             clear(section);
-            if (section.parentElement) this.groups.get(section.parentElement)?.schedule();
         }
-        const info = detect(section, settings);
-        if (!info) return;
-        markers.set(section, info);
+        const restore = splitParagraph(section, settings);
+        const parts = sectionsOf(section);
+        for (const part of parts) {
+            const info = detect(part, settings);
+            if (info) markers.set(part, info);
+        }
+        if (!parts.some(part => markers.has(part))) {
+            restore?.();
+            return;
+        }
         const child = new MarkdownRenderChild(section);
         this.children.set(section, child);
         const win = section.ownerDocument.defaultView ?? window;
         let attempts = 0;
         const attach = () => {
-            if (this.disposed || markers.get(section) !== info) return;
+            if (this.disposed || this.children.get(section) !== child) return;
             const container = section.parentElement;
             if (!container) {
                 if (++attempts < 10) frame = win.requestAnimationFrame(attach);
@@ -181,11 +188,15 @@ export class ReadingBlocks {
         child.register(() => {
             win.cancelAnimationFrame(frame);
             if (this.children.get(section) === child) this.children.delete(section);
-            if (markers.get(section) === info) markers.delete(section);
-            for (const node of info.hidden) {
-                node.removeClass('tinted-block-hidden');
-                if (node.hasClass('tinted-reading-marker')) node.replaceWith(...Array.from(node.childNodes));
+            for (const part of parts) {
+                const info = markers.get(part);
+                markers.delete(part);
+                for (const node of info?.hidden ?? []) {
+                    node.removeClass('tinted-block-hidden');
+                    if (node.hasClass('tinted-reading-marker')) node.replaceWith(...Array.from(node.childNodes));
+                }
             }
+            restore?.();
         });
         ctx.addChild(child);
     }

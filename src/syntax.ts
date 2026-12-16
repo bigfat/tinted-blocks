@@ -51,9 +51,8 @@ export interface Block {
 }
 
 // Line numbers are one-based, matching CodeMirror. Ignore examples in fenced code.
-export function scanBlocks(lines: Iterable<string>, start: string, end: string, fallback: string) {
-    const blocks: Block[] = [];
-    let first = 0, number = 0, color = fallback, fence = '';
+export function* blockRanges(lines: Iterable<string>, start: string, end: string) {
+    let first = 0, number = 0, header = '', fence = '';
     for (const line of lines) {
         number++;
         if (fence) {
@@ -66,11 +65,16 @@ export function scanBlocks(lines: Iterable<string>, start: string, end: string, 
             fence = open;
         } else if (line.startsWith(start)) {
             first = number;
-            color = blockColor(line.slice(start.length), fallback);
+            header = line;
         } else if (first && line.trimEnd() === end) {
-            blocks.push({ first, last: number, color });
+            yield { first, last: number, header, footer: line };
             first = 0;
         }
     }
-    return blocks;
+}
+
+export function scanBlocks(lines: Iterable<string>, start: string, end: string, fallback: string): Block[] {
+    return Array.from(blockRanges(lines, start, end), ({ first, last, header }) => ({
+        first, last, color: blockColor(header.slice(start.length), fallback)
+    }));
 }

@@ -96,3 +96,56 @@ test('ordinary edits reuse the index and changes to either fence invalidate it',
     assert.equal(check({ from: 8, insert: '/--' }), true);
     assert.equal(check({ from: 8, to: 14, insert: 'x\n' }), true);
 });
+
+const blockSettings = { blockStartMarker: '/--', blockEndMarker: '--/' };
+
+test('splitting at a line or blank keeps the color, caret and exact text on repeat', () => {
+    for (const middle of ['Middle', '', '  ', '**bold**']) {
+        const input = '/--#aBc\nFirst\n' + middle + '\nLast\n--/';
+        const ch = Math.min(2, middle.length);
+        const editor = fixture(input, position(2, ch));
+        toggleBlockTint(editor, blockSettings);
+        assert.equal(editor.getValue(), '/--#aBc\nFirst\n--/\n' + middle + '\n/--#aBc\nLast\n--/');
+        assert.deepEqual(editor.getCursor('from'), position(3, ch));
+        assert.equal(editor.transactions, 1);
+        toggleBlockTint(editor, blockSettings);
+        assert.equal(editor.getValue(), input);
+        assert.deepEqual(editor.getCursor('from'), position(2, ch));
+    }
+});
+
+test('removing the first, last or only line leaves no empty marker pair', () => {
+    for (const [line, expected] of [[1, 'A\n/--red\nB\nC\n--/'], [3, '/--red\nA\nB\n--/\nC']]) {
+        const input = '/--red\nA\nB\nC\n--/';
+        const editor = fixture(input, position(line, 1));
+        toggleBlockTint(editor, blockSettings);
+        assert.equal(editor.getValue(), expected);
+        toggleBlockTint(editor, blockSettings);
+        assert.equal(editor.getValue(), input);
+    }
+    const single = fixture('/--red\nA\n--/', position(1, 1));
+    toggleBlockTint(single, blockSettings);
+    assert.equal(single.getValue(), 'A');
+});
+
+test('partial selections, next-line boundaries and custom delimiters', () => {
+    const settings = { blockStartMarker: '[[', blockEndMarker: ']]' };
+    const input = '[[teal\nAA\nBB\nCC\nDD\n]]';
+    const editor = fixture(input, position(2, 1), position(4, 0));
+    toggleBlockTint(editor, settings);
+    assert.equal(editor.getValue(), '[[teal\nAA\n]]\nBB\nCC\n[[teal\nDD\n]]');
+    assert.deepEqual(editor.getCursor('from'), position(3, 1));
+    assert.deepEqual(editor.getCursor('to'), position(5, 0));
+    toggleBlockTint(editor, settings);
+    assert.equal(editor.getValue(), input);
+});
+
+test('mixed selections invert each content line and preserve both untouched colors', () => {
+    const input = '/--red\nA\nB\n--/\nC\n/--blue\nD\nE\n--/';
+    const editor = fixture(input, position(2, 0), position(6, 1));
+    toggleBlockTint(editor, blockSettings);
+    assert.equal(editor.getValue(), '/--red\nA\n--/\nB\n/--\nC\n--/\nD\n/--blue\nE\n--/');
+    assert.equal(editor.transactions, 1);
+    toggleBlockTint(editor, blockSettings);
+    assert.equal(editor.getValue(), input);
+});

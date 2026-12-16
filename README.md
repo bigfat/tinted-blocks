@@ -12,7 +12,7 @@ Color a whole passage, mark a phrase, or tint a table cell in Obsidian. Your not
 2. Type `teal` immediately after the opening `/--` to change the color.
 3. Select a few words and choose **Highlight text**. Move the cursor away to hide the markers in Live Preview.
 
-Both commands are also in the command palette. Run the same command again to remove the formatting. A single undo reverses the command.
+Both commands are also in the command palette. A single undo reverses the entire command.
 
 The demo uses custom Mac shortcuts. To set your own, go to **Settings → Hotkeys** and search for **Tinted Blocks**.
 
@@ -29,7 +29,13 @@ Give the herbs six hours of light.
 --/
 ```
 
-Blocks can include paragraphs, lists, quotes and dividers. Use the fold arrow to collapse a long block. Put separate blocks in separate paragraphs for Reading View. Nested blocks are not supported.
+Blocks can include paragraphs, lists, quotes and dividers. Use the fold arrow to collapse a long block. Nested blocks are not supported.
+
+### Split or shorten a block
+
+Place the cursor on a line inside a block and run **Tint block**. Only that line loses its background. The parts above and below keep the original color. At either end, the block simply gets shorter.
+
+To split a block without removing color from any text, insert a blank line and run **Tint block** on it. Run the command again on the gap to join matching colors. With a selection, each touched line switches between tinted and plain. A selection ending at the start of the next line leaves that line alone.
 
 ### Highlight a phrase
 

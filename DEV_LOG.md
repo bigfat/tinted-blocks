@@ -324,3 +324,10 @@ CodeMirror split a single highlight around strong and emphasis marks. Each of th
 - Tested in Obsidian 1.15.1 on macOS. Six block history scenarios passed. Verified emphasis, cell colors, horizontal rules, fenced examples, inline undo, feature toggles and restoration. Six consecutive preview renders kept three marker registrations and two fold controls. Exercised the light and dark palette selectors.
 - A separate CodeMirror state with 10,000 body lines retained its index through 300 cursor updates and 300 plain text insertions. Changing the color rebuilt the index. This check isolates the index and does not measure full editor rendering.
 - No mobile, third-party theme, legacy-app or remote directory scan was performed for this unreleased build.
+
+## 22. Line-level block toggling · 0.6.4 · Local only
+
+- The existing command now inverts the current content line or selected lines, including blank lines. A caret on a paired marker retains the whole-block shortcut. Selection endpoints at column zero exclude the trailing line.
+- The editor and command share fenced-code-aware marker detection. Changes replace only gaps between content lines in one transaction. Splits copy the exact opening and closing lines. A plain gap rejoins matching neighbors, extends a single neighbor or takes the default color between different colors.
+- In Reading View, a single paragraph can contain multiple marker pairs. Split the rendered paragraph at internal marker boundaries and restore it on cleanup. Preserve formatted nodes and independent fold controls without adding empty lines to the Markdown.
+- Verified ten automated tests and nine command scenarios in the New vault, including undo, redo and repeat. Verified a newly inserted blank line stays plain between matching teal blocks in the editor and both blocks render in Reading View. Verified an untinted middle line after preview refresh.
