@@ -152,7 +152,7 @@ export const createBlockTinter = (plugin: IPlugin) => [
 
             // Iterate visible DOM elements
             // We use requestAnimationFrame to ensure we run AFTER Obsidian's updates
-            requestAnimationFrame(() => {
+            (view.contentDOM.ownerDocument.defaultView ?? window).requestAnimationFrame(() => {
                 const lines = view.contentDOM.querySelectorAll('.cm-line');
                 lines.forEach((lineEl: HTMLElement) => {
                     // Get line number for this DOM element
@@ -358,7 +358,7 @@ function performWrap(_container: HTMLElement, elements: HTMLElement[], color: st
             // Add Collapse Indicator
             // Check if it already exists to avoid duplicates
             if (!el.querySelector('.tinted-block-collapse-indicator')) {
-                const indicator = el.createEl('div', { cls: 'tinted-block-collapse-indicator' });
+                const indicator = el.createDiv({ cls: 'tinted-block-collapse-indicator' });
                 
                 // Check if already collapsed (state persistence in DOM)
                 const isCollapsed = el.hasClass('is-collapsed');
@@ -432,7 +432,7 @@ function performWrap(_container: HTMLElement, elements: HTMLElement[], color: st
                              
                              if (!wrapper) {
                                  // Create wrapper and move content
-                                 wrapper = el.createEl('div', { cls: 'tinted-content-wrapper' });
+                                 wrapper = el.createDiv({ cls: 'tinted-content-wrapper' });
                                  
                                  // Move all children except indicator to wrapper
                                  const nodesToMove: Node[] = [];

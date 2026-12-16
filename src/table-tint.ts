@@ -30,11 +30,11 @@ export function createTableTintPlugin(plugin: IPlugin) {
              if (!plugin || !plugin.settings.enableTableTint) return;
 
              // Use requestAnimationFrame to scan DOM after update
-             requestAnimationFrame(() => {
+             (view.contentDOM.ownerDocument.defaultView ?? window).requestAnimationFrame(() => {
                  const tables = view.contentDOM.querySelectorAll('table');
                  
                  // Check cursor position for visibility logic
-                 const selection = window.getSelection();
+                 const selection = view.contentDOM.ownerDocument.getSelection();
                  let activeCell: HTMLElement | null = null;
                  if (selection && selection.anchorNode) {
                       const node = selection.anchorNode;
@@ -78,7 +78,7 @@ export function createTableTintPlugin(plugin: IPlugin) {
             if (!wrapper) {
                 // Create wrapper
                 // We need to find the text node containing the marker
-                const walker = document.createTreeWalker(cell, NodeFilter.SHOW_TEXT, null);
+                const walker = cell.ownerDocument.createTreeWalker(cell, NodeFilter.SHOW_TEXT, null);
                 let node = walker.nextNode();
                 let foundNode: Node | null = null;
                 
@@ -114,15 +114,15 @@ export function createTableTintPlugin(plugin: IPlugin) {
                         const beforeText = text.substring(0, markerIndex);
                         const afterText = text.substring(markerIndex + marker.length);
                         
-                        const newWrapper = document.createElement('span');
+                        const newWrapper = createSpan();
                         newWrapper.className = 'tinted-cell-marker-wrapper tinted-inline-marker tinted-cell-marker-visible'; // Add visible class by default
                         newWrapper.textContent = marker;
                         
                         const parent = foundNode.parentNode;
                         if (parent) {
-                            if (beforeText) parent.insertBefore(document.createTextNode(beforeText), foundNode);
+                            if (beforeText) parent.insertBefore(cell.ownerDocument.createTextNode(beforeText), foundNode);
                             parent.insertBefore(newWrapper, foundNode);
-                            if (afterText) parent.insertBefore(document.createTextNode(afterText), foundNode);
+                            if (afterText) parent.insertBefore(cell.ownerDocument.createTextNode(afterText), foundNode);
                             
                             parent.removeChild(foundNode);
                             wrapper = newWrapper;
@@ -160,7 +160,7 @@ export function createTableTintPlugin(plugin: IPlugin) {
                 const parent = wrapper.parentNode;
                 if (parent) {
                     const text = wrapper.textContent || "";
-                    const textNode = document.createTextNode(text);
+                    const textNode = cell.ownerDocument.createTextNode(text);
                     parent.replaceChild(textNode, wrapper);
                     parent.normalize(); // Merge adjacent text nodes
                 }
@@ -287,7 +287,7 @@ export function processTableTinting(element: HTMLElement, _settings: TintedBlock
                     cell.addClass(colorClass);
                     
                     // Remove the marker from the text content
-                    const walker = document.createTreeWalker(cell, NodeFilter.SHOW_TEXT, null);
+                    const walker = cell.ownerDocument.createTreeWalker(cell, NodeFilter.SHOW_TEXT, null);
                     const node = walker.nextNode();
                     if (node && node.textContent) {
                         const nodeText = node.textContent;

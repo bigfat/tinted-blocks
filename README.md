@@ -72,6 +72,7 @@ Add a color marker at the beginning of the cell content.
 
 ```markdown
 | Header 1 | Header 2 |
+| --- | --- |
 | :r: Red Cell | :g: Green Cell |
 | Normal Cell | :b: Blue Cell |
 ```
@@ -95,7 +96,7 @@ Go to **Settings** -> **Tinted Blocks** to configure:
 This plugin was built with TypeScript and uses the Obsidian API.
 
 ### Prerequisite
-- Node.js (v18+)
+- Node.js 24 LTS
 - npm
 
 ### Setup

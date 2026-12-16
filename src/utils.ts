@@ -41,7 +41,7 @@ export function removeTextFromStart(element: HTMLElement, textToRemove: string) 
     // We traverse text nodes and eat characters until we removed enough.
     let charsLeft = textToRemove.length;
     
-    const walker = document.createTreeWalker(element, NodeFilter.SHOW_TEXT, null);
+    const walker = element.ownerDocument.createTreeWalker(element, NodeFilter.SHOW_TEXT, null);
     let node = walker.nextNode();
     
     while (node && charsLeft > 0) {
@@ -94,7 +94,7 @@ export function removeTextFromEnd(element: HTMLElement, textToRemove: string) {
     }
 
     const nodes: Node[] = [];
-    const walker = document.createTreeWalker(element, NodeFilter.SHOW_TEXT, null);
+    const walker = element.ownerDocument.createTreeWalker(element, NodeFilter.SHOW_TEXT, null);
     let node = walker.nextNode();
     while(node) {
         nodes.push(node);

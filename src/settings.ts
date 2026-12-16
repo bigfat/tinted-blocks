@@ -52,7 +52,7 @@ export class TintedBlocksSettingTab extends PluginSettingTab {
 
 		containerEl.empty();
 		
-		const helpDesc = document.createDocumentFragment();
+		const helpDesc = createFragment();
 		helpDesc.append('You can assign hotkeys to "Tint block" and "Highlight text" commands in ');
         // Use a button-like link that calls the API instead of URI
         const link = helpDesc.createEl('a', {
@@ -68,7 +68,7 @@ export class TintedBlocksSettingTab extends PluginSettingTab {
             }
         };
 		helpDesc.append('.');
-        helpDesc.append(document.createElement('br'));
+        helpDesc.createEl('br');
         helpDesc.append("You can manually assign hotkeys to match Craft: Tint block (Cmd/Ctrl+Shift+'), Highlight text (Cmd/Ctrl+Shift+B).");
 
 		new Setting(containerEl)
@@ -111,9 +111,9 @@ export class TintedBlocksSettingTab extends PluginSettingTab {
                     toggleDetails(value);
                 }));
         
-		const blockUsageDesc = document.createDocumentFragment();
+		const blockUsageDesc = createFragment();
         blockUsageDesc.append('Wrap content with markers. Syntax:');
-        const codeBlock = blockUsageDesc.createEl('div', { cls: 'tinted-blocks-code-block' });
+        const codeBlock = blockUsageDesc.createDiv({ cls: 'tinted-blocks-code-block' });
         codeBlock.setText(`${this.plugin.settings.blockStartMarker}color\nYour text here...\n${this.plugin.settings.blockEndMarker}`);
 
 		new Setting(detailsDiv)
@@ -177,9 +177,9 @@ export class TintedBlocksSettingTab extends PluginSettingTab {
             const end = this.plugin.settings.blockEndMarker;
             
             if (start === end && start !== "") {
-                const desc = document.createDocumentFragment();
-                desc.createEl('span', {text: 'The marker that indicates the end of a tinted block. '});
-                desc.createEl('span', {text: 'Error: start and end markers cannot be the same!', cls: 'tinted-blocks-error'});
+                const desc = createFragment();
+                desc.createSpan({text: 'The marker that indicates the end of a tinted block. '});
+                desc.createSpan({text: 'Error: start and end markers cannot be the same!', cls: 'tinted-blocks-error'});
                 endMarkerSetting.setDesc(desc);
             } else {
                 endMarkerSetting.setDesc('The marker that indicates the end of a tinted block.');
@@ -238,8 +238,8 @@ export class TintedBlocksSettingTab extends PluginSettingTab {
         
         const previewEl = detailsDiv.createDiv({ cls: 'tinted-blocks-preview tinted-block' });
         previewEl.style.setProperty('--tint-color', this.plugin.settings.defaultColor);
-        previewEl.createEl('div', { text: 'This is a preview of the default color block.', cls: '' });
-        previewEl.createEl('div', { text: 'It shows how text and background look.', cls: '' });
+        previewEl.createDiv({ text: 'This is a preview of the default color block.', cls: '' });
+        previewEl.createDiv({ text: 'It shows how text and background look.', cls: '' });
 
         const updatePreview = (color: string) => {
             previewEl.style.setProperty('--tint-color', color);
@@ -272,12 +272,12 @@ export class TintedBlocksSettingTab extends PluginSettingTab {
                     toggleDetails(value);
                 }));
 
-        const inlineUsageDesc = document.createDocumentFragment();
+        const inlineUsageDesc = createFragment();
         inlineUsageDesc.append('Highlight text inline. Syntax: ');
         inlineUsageDesc.createEl('code', {text: `${this.plugin.settings.inlineMarker}text${this.plugin.settings.inlineMarker}`});
         inlineUsageDesc.append(' or ');
         inlineUsageDesc.createEl('code', {text: `${this.plugin.settings.inlineMarker}g:text${this.plugin.settings.inlineMarker}`});
-        inlineUsageDesc.append(document.createElement('br'));
+        inlineUsageDesc.createEl('br');
         inlineUsageDesc.append('Supported short color name: r, g, b, c, m, y');
 
 		new Setting(detailsDiv)
@@ -291,7 +291,7 @@ export class TintedBlocksSettingTab extends PluginSettingTab {
 				.setPlaceholder('::')
 				.setValue(this.plugin.settings.inlineMarker)
 				.onChange(async (value) => {
-					this.plugin.settings.inlineMarker = value;
+					this.plugin.settings.inlineMarker = value || DEFAULT_SETTINGS.inlineMarker;
 					await this.plugin.saveSettings();
 				}));
     }
@@ -322,11 +322,11 @@ export class TintedBlocksSettingTab extends PluginSettingTab {
                     toggleDetails(value);
                 }));
 
-        const tableDesc = document.createDocumentFragment();
+        const tableDesc = createFragment();
         tableDesc.append('Add color to table cells. Syntax: ');
         tableDesc.createEl('code', {text: '| :r: content |'});
-        tableDesc.append(document.createElement('br'));
-        const warningSpan = tableDesc.createEl('span', {cls: 'tinted-blocks-warning'});
+        tableDesc.createEl('br');
+        const warningSpan = tableDesc.createSpan({cls: 'tinted-blocks-warning'});
         warningSpan.createSpan({text: '⚠️ '});
         warningSpan.createSpan({text: 'This alpha feature relies on internal Obsidian structures and may break with future updates.'});
 

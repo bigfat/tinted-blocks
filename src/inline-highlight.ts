@@ -67,10 +67,8 @@ export function createInlineHighlighter(plugin: IPlugin) {
                     const colorCode = match[1]; // r, g, b, y, c, m or undefined
                     const content = match[2] || "";
                     
-                    // EXCEPTION: Empty content (::::) should not be highlighted
-                    // If content is empty AND colorCode is undefined, it means we matched ::::
-                    // match[0] would be "::::"
-                    if (!colorCode && content === "") {
+                    // CodeMirror cannot mark a zero-length range.
+                    if (content === "") {
                          continue;
                     }
 
@@ -144,7 +142,7 @@ export function processInlineHighlight(element: HTMLElement, settings: TintedBlo
     // Regex: ::(?:([rgbycm]):)?(.*?)::
     const regex = new RegExp(`${escapedMarker}(?:([rgbycm]):)?(.*?)${escapedMarker}`, 'g');
 
-    const walker = document.createTreeWalker(element, NodeFilter.SHOW_TEXT, null);
+    const walker = element.ownerDocument.createTreeWalker(element, NodeFilter.SHOW_TEXT, null);
     let node = walker.nextNode();
     const nodesToReplace: {node: Text, matches: RegExpMatchArray[]}[] = [];
     
@@ -174,17 +172,17 @@ export function processInlineHighlight(element: HTMLElement, settings: TintedBlo
     
     // Perform replacements
     for (const { node, matches } of nodesToReplace) {
-         const fragment = document.createDocumentFragment();
+         const fragment = createFragment();
          let lastIndex = 0;
          const text = node.textContent || "";
          
          for (const match of matches) {
-             if (match.index === undefined) continue;
+             if (match.index === undefined || !match[2]) continue;
              const matchIndex = match.index;
              
              // Add text before match
              if (matchIndex > lastIndex) {
-                 fragment.appendChild(document.createTextNode(text.substring(lastIndex, matchIndex)));
+                 fragment.appendChild(element.ownerDocument.createTextNode(text.substring(lastIndex, matchIndex)));
              }
              
              // Create span
@@ -199,7 +197,7 @@ export function processInlineHighlight(element: HTMLElement, settings: TintedBlo
              if (colorCode === 'c') colorClass = 'tinted-inline-cyan';
              if (colorCode === 'm') colorClass = 'tinted-inline-magenta';
              
-             const span = document.createElement('span');
+             const span = createSpan();
              span.className = `tinted-inline ${colorClass}`;
              span.textContent = content;
              
@@ -210,7 +208,7 @@ export function processInlineHighlight(element: HTMLElement, settings: TintedBlo
          
          // Add remaining text
          if (lastIndex < text.length) {
-             fragment.appendChild(document.createTextNode(text.substring(lastIndex)));
+             fragment.appendChild(element.ownerDocument.createTextNode(text.substring(lastIndex)));
          }
          
          node.parentNode?.replaceChild(fragment, node);
