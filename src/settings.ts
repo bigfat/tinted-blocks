@@ -1,4 +1,4 @@
-import { Platform, PluginSettingTab, Setting, type App, type SettingDefinitionRender, type TextComponent } from 'obsidian';
+import { Platform, PluginSettingTab, requireApiVersion, Setting, type App, type SettingDefinitionRender, type TextComponent } from 'obsidian';
 import type TintedBlocksPlugin from './main';
 import { validColor } from './syntax';
 
@@ -54,8 +54,11 @@ export class TintedBlocksSettingTab extends PluginSettingTab {
                 row.addToggle(control => control.setValue(this.owner.settings[key]).onChange(async value => {
                     this.owner.settings[key] = value;
                     await this.owner.saveSettings();
-                    if (typeof this.refreshDomState === 'function') this.refreshDomState();
-                    else this.display();
+                    if (requireApiVersion('1.13.0')) {
+                        this.refreshDomState();
+                    } else {
+                        this.display();
+                    }
                 }));
             }
         });

@@ -336,3 +336,8 @@ CodeMirror split a single highlight around strong and emphasis marks. Each of th
 
 - The README now labels the demo shortcuts as custom. The settings tab shows platform-specific suggestions. Neither command registers a default hotkey. Upgrading from 0.6.0 may require assigning keys in each vault.
 - Keep [CHANGELOG.md](./CHANGELOG.md) user-facing. Add a level-two heading beginning with the exact version before publishing. The release workflow extracts its notes for GitHub and falls back to generated notes if a section is absent.
+
+## 24. Directory compatibility checks · 0.6.5
+
+- The 0.6.4 directory scan flagged the method-presence guard for refreshDomState. Use requireApiVersion('1.13.0') before calling it and retain display() for older hosts.
+- Declare ES2020 library types for trimEnd, matchAll and flatMap when checking without ambient Node types. The bundler target is unchanged. Scope legacy color fallbacks to browsers without color-mix.

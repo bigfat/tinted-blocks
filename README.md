@@ -8,9 +8,9 @@ Color a whole passage, mark a phrase, or tint a table cell in Obsidian. Your not
 
 **The demo uses custom shortcuts.** To set them up, go to **Settings → Hotkeys** and search for **Tinted Blocks**.
 
-## What's new in 0.6.4
+## What's new in 0.6.4 and 0.6.5
 
-Split a block without losing its color. Insert a blank line and run **Tint block** on it. Run the same command again to join matching colors. [See all changes](https://github.com/bigfat/tinted-blocks/blob/main/CHANGELOG.md)
+Split a block without losing its color. Insert a blank line and run **Tint block** on it. Run the same command again to join matching colors. Version 0.6.5 also improves compatibility with older versions of Obsidian. [See all changes](https://github.com/bigfat/tinted-blocks/blob/main/CHANGELOG.md)
 
 ## Try it in your note
 

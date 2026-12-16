@@ -1,5 +1,11 @@
 # What's new in Tinted Blocks
 
+## 0.6.5 · 2026-12-16
+
+- Settings now check the Obsidian version before refreshing dependent controls. Older versions keep the original settings layout and fallback colors.
+- Coming from 0.6.3? Run **Tint block** on a blank line inside a block to split it without losing its color. Run it again to rejoin the two halves. Undo now removes both markers together.
+- To use the demo shortcuts, search for **Tinted Blocks** in **Settings → Hotkeys** and assign them manually.
+
 ## 0.6.4 · 2026-12-16
 
 ### Split a block without losing its color
