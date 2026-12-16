@@ -1,10 +1,20 @@
 name: Release plugin
 on:
   push:
-    tags: ['[0-9]+.[0-9]+.[0-9]+']
+    tags: ['*.*.*']
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      version:
+        description: Existing release tag
+        required: true
+        type: string
 
 jobs:
   release:
+    if: github.event_name == 'workflow_dispatch' || github.ref_type == 'tag' || startsWith(github.event.head_commit.message, 'Release tagged version ')
+    env:
+      VERSION: ${{ inputs.version || (github.ref_type == 'tag' && github.ref_name) || github.event.head_commit.message }}
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -12,8 +22,14 @@ jobs:
       id-token: write
       artifact-metadata: write
     steps:
+      - name: Resolve release tag
+        run: |
+          tag="${VERSION#Release tagged version }"
+          [[ "$tag" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]
+          echo "VERSION=$tag" >> "$GITHUB_ENV"
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
         with:
+          ref: refs/tags/${{ env.VERSION }}
           persist-credentials: false
       - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
         with:
@@ -21,8 +37,8 @@ jobs:
           package-manager-cache: false
       - name: Check release version
         run: |
-          test "$GITHUB_REF_NAME" = "$(node -p 'require("./manifest.json").version')"
-          test "$GITHUB_REF_NAME" = "$(node -p 'require("./package.json").version')"
+          test "$VERSION" = "$(node -p 'require("./manifest.json").version')"
+          test "$VERSION" = "$(node -p 'require("./package.json").version')"
       - run: npm ci --ignore-scripts
       - run: npm run lint
       - run: npm run build
@@ -36,5 +52,5 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          gh release create "$GITHUB_REF_NAME" --verify-tag --generate-notes \
-            --title "Tinted Blocks $GITHUB_REF_NAME" main.js manifest.json styles.css
+          gh release create "$VERSION" --verify-tag --generate-notes \
+            --title "Tinted Blocks $VERSION" main.js manifest.json styles.css
