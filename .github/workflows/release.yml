@@ -53,5 +53,11 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          gh release create "$VERSION" --verify-tag --generate-notes \
+          notes="$RUNNER_TEMP/release-notes.md"
+          awk -v tag="$VERSION" '/^## / { active = ($2 == tag); next } active { print }' CHANGELOG.md > "$notes"
+          args=(--generate-notes)
+          if grep -q '[^[:space:]]' "$notes"; then
+            args=(--notes-file "$notes")
+          fi
+          gh release create "$VERSION" --verify-tag "${args[@]}" \
             --title "Tinted Blocks $VERSION" main.js manifest.json styles.css

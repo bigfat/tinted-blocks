@@ -1,4 +1,4 @@
-import { PluginSettingTab, Setting, type App, type SettingDefinitionRender, type TextComponent } from 'obsidian';
+import { Platform, PluginSettingTab, Setting, type App, type SettingDefinitionRender, type TextComponent } from 'obsidian';
 import type TintedBlocksPlugin from './main';
 import { validColor } from './syntax';
 
@@ -84,8 +84,15 @@ export class TintedBlocksSettingTab extends PluginSettingTab {
             }
         });
         const s = this.owner.settings;
+        const keys = Platform.isMacOS || Platform.isIosApp ? '⌘ ⇧ ' : 'Ctrl + Shift + ';
+        const hotkeys = createFragment();
+        hotkeys.append('No hotkeys are assigned by default. Search for “Tinted Blocks” in settings → hotkeys.');
+        hotkeys.createEl('br');
+        hotkeys.append("Tint block: " + keys + "'");
+        hotkeys.createEl('br');
+        hotkeys.append('Highlight text: ' + keys + 'B or ' + keys + 'H');
         return [
-            { name: 'Hotkeys', desc: 'Assign “Tint block” and “Highlight text” in settings → hotkeys.',
+            { name: 'Hotkeys', desc: hotkeys,
                 render: () => {} },
             toggle('Block tinting', 'enableBlockTint',
                 'Put ' + s.blockStartMarker + 'blue above the text and ' + s.blockEndMarker + ' below it.'),

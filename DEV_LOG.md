@@ -290,7 +290,7 @@ We attempted to quick-fix TypeScript errors related to internal Obsidian APIs (l
 - [GitHub Actions](https://github.com/bigfat/tinted-blocks/actions/workflows/release.yml) builds and attests the release. The directory reproduced main.js byte for byte and verified both attestations. The [scorecard](https://community.obsidian.md/plugins/tinted-blocks#scorecard) reported 176 warnings, including 167 uses of CSS !important. Review theme compatibility before changing their specificity.
 - For a release, run npm version patch on a clean tree, check the manifest and compatibility mapping, then push main and the matching numeric tag. Verify main.js, manifest.json and styles.css on the release. If necessary, run the workflow manually for the existing tag. Use **Check for new releases** in the [author dashboard](https://community.obsidian.md/account/plugins/tinted-blocks) if the directory lags.
 
-## 20. Editor fixes · 2026-12-16 · Unreleased
+## 20. Editor fixes · 2026-12-16 · 0.6.4
 
 ### Undo and redo
 
@@ -306,7 +306,7 @@ CodeMirror split a single highlight around strong and emphasis marks. Each of th
 - Inspected a Live Preview highlight containing bold and italic runs. Confirmed one wrapper with 4 px horizontal padding and zero padding on the inner formatting spans. The test note checksum was unchanged.
 - npm run lint returned no errors and one existing warning about settings search in Obsidian 1.13+.
 
-## 21. Editor and renderer review · 2026-12-16 · Unreleased
+## 21. Editor and renderer review · 2026-12-16 · 0.6.4
 
 ### Findings and changes
 
@@ -325,9 +325,14 @@ CodeMirror split a single highlight around strong and emphasis marks. Each of th
 - A separate CodeMirror state with 10,000 body lines retained its index through 300 cursor updates and 300 plain text insertions. Changing the color rebuilt the index. This check isolates the index and does not measure full editor rendering.
 - No mobile, third-party theme, legacy-app or remote directory scan was performed for this unreleased build.
 
-## 22. Line-level block toggling · 0.6.4 · Local only
+## 22. Line-level block toggling · 0.6.4
 
 - The existing command now inverts the current content line or selected lines, including blank lines. A caret on a paired marker retains the whole-block shortcut. Selection endpoints at column zero exclude the trailing line.
 - The editor and command share fenced-code-aware marker detection. Changes replace only gaps between content lines in one transaction. Splits copy the exact opening and closing lines. A plain gap rejoins matching neighbors, extends a single neighbor or takes the default color between different colors.
 - In Reading View, a single paragraph can contain multiple marker pairs. Split the rendered paragraph at internal marker boundaries and restore it on cleanup. Preserve formatted nodes and independent fold controls without adding empty lines to the Markdown.
 - Verified ten automated tests and nine command scenarios in the New vault, including undo, redo and repeat. Verified a newly inserted blank line stays plain between matching teal blocks in the editor and both blocks render in Reading View. Verified an untinted middle line after preview refresh.
+
+## 23. Release notes and hotkeys · 0.6.4
+
+- The README now labels the demo shortcuts as custom. The settings tab shows platform-specific suggestions. Neither command registers a default hotkey. Upgrading from 0.6.0 may require assigning keys in each vault.
+- Keep [CHANGELOG.md](./CHANGELOG.md) user-facing. Add a level-two heading beginning with the exact version before publishing. The release workflow extracts its notes for GitHub and falls back to generated notes if a section is absent.

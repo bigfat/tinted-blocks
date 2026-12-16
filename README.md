@@ -6,6 +6,12 @@ Color a whole passage, mark a phrase, or tint a table cell in Obsidian. Your not
 
 ![In Live Preview, two lines become a teal block. A phrase containing bold and italic text gets a yellow highlight.](./screenshot/tinted-blocks.gif)
 
+**The demo uses custom shortcuts.** To set them up, go to **Settings → Hotkeys** and search for **Tinted Blocks**.
+
+## What's new in 0.6.4
+
+Split a block without losing its color. Insert a blank line and run **Tint block** on it. Run the same command again to join matching colors. [See all changes](https://github.com/bigfat/tinted-blocks/blob/main/CHANGELOG.md)
+
 ## Try it in your note
 
 1. Select one or more lines, right-click, and choose **Tint block**.
@@ -14,7 +20,16 @@ Color a whole passage, mark a phrase, or tint a table cell in Obsidian. Your not
 
 Both commands are also in the command palette. A single undo reverses the entire command.
 
-The demo uses custom Mac shortcuts. To set your own, go to **Settings → Hotkeys** and search for **Tinted Blocks**.
+## Suggested hotkeys
+
+No hotkeys are assigned by default. Select the plus button next to each command and press the keys you want to use.
+
+| Command | macOS | Windows / Linux |
+| --- | --- | --- |
+| Tint block | `⌘ ⇧ '` | `Ctrl + Shift + '` |
+| Highlight text | `⌘ ⇧ B` or `⌘ ⇧ H` | `Ctrl + Shift + B` or `Ctrl + Shift + H` |
+
+Choose another combination if a shortcut is already in use. If you used the built-in shortcuts in 0.6.0, assign them manually in each vault.
 
 ## Markup reference
 
