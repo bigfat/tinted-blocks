@@ -281,3 +281,27 @@ We attempted to quick-fix TypeScript errors related to internal Obsidian APIs (l
 -   **Type Definitions**: Created `src/types.ts` to explicitly define internal APIs we consume (e.g., `InternalApp` with `setting.openTabById`, `EditorWithCM` with `cm.dispatch`).
 -   **Type Safety**: Updated code to use these interfaces (e.g., `const app = this.app as InternalApp`).
 -   **Outcome**: The code now passes strict type-aware linting (`recommendedTypeChecked`) naturally, without cheats. This aligns with Obsidian's requirement for genuine type safety.
+## 19. Community directory release · 2026-12-16
+
+[Version 0.6.3](https://github.com/bigfat/tinted-blocks/releases/tag/0.6.3) is searchable in the [community directory](https://community.obsidian.md/plugins/tinted-blocks). The author dashboard shows ownership and a completed review. The historical PR was #10620. Future releases use the existing listing.
+
+- Raised the minimum app version to 1.0.0 for the color picker. Declared CodeMirror dependencies, updated lint rules, used window-aware DOM helpers, and guarded empty inline markers.
+- The original website failed TLS validation. The manifest now links to GitHub and omits the funding URL pending a working destination.
+- [GitHub Actions](https://github.com/bigfat/tinted-blocks/actions/workflows/release.yml) builds and attests the release. The directory reproduced main.js byte for byte and verified both attestations. The [scorecard](https://community.obsidian.md/plugins/tinted-blocks#scorecard) reported 176 warnings, including 167 uses of CSS !important. Review theme compatibility before changing their specificity.
+- For a release, run npm version patch on a clean tree, check the manifest and compatibility mapping, then push main and the matching numeric tag. Verify main.js, manifest.json and styles.css on the release. If necessary, run the workflow manually for the existing tag. Use **Check for new releases** in the [author dashboard](https://community.obsidian.md/account/plugins/tinted-blocks) if the directory lags.
+
+## 20. Editor fixes · 2026-12-16 · Unreleased
+
+### Undo and redo
+
+A selected block previously inserted the closing marker and opening marker in separate history entries. One undo left the closing marker behind. The block command now uses one Editor.transaction for either operation. Both changes use original document coordinates. Exclude a trailing selection at column zero and preserve the existing newline after the block. At EOF, removing the closing marker also consumes its preceding newline.
+
+### Inline emphasis in Live Preview
+
+CodeMirror split a single highlight around strong and emphasis marks. Each of the five spans had 4 px horizontal padding. Provide the highlight through EditorView.outerDecorations so formatting stays inside one span. Fall back to ordinary decorations on older CodeMirror builds that lack the outer facet. The fallback may still split highlights. Reading View processing is unchanged.
+
+### Regression checks
+
+- Built with npm run build and reloaded the plugin in the development vault. Invoked the registered block command, undo, redo, toggle off and undo again. Checked a caret, two lines, a selection ending at column zero, three partial lines, an empty line and EOF. All six restored the original document.
+- Inspected a Live Preview highlight containing bold and italic runs. Confirmed one wrapper with 4 px horizontal padding and zero padding on the inner formatting spans. The test note checksum was unchanged.
+- npm run lint returned no errors and one existing warning about settings search in Obsidian 1.13+.

@@ -1,3 +1,4 @@
+import { toggleBlockTint } from './toggle-block';
 
 import { Plugin, MarkdownPostProcessorContext, Editor, Menu, MarkdownView } from 'obsidian';
 import { TintedBlocksSettings, DEFAULT_SETTINGS, TintedBlocksSettingTab } from './settings';
@@ -39,7 +40,7 @@ export default class TintedBlocksPlugin extends Plugin {
                 if (checking) return true;
                 const view = this.app.workspace.getActiveViewOfType(MarkdownView);
                 if (view) {
-                    this.toggleBlockTint(view.editor);
+                    toggleBlockTint(view.editor, this.settings);
                 }
                 return true;
             }
@@ -68,7 +69,7 @@ export default class TintedBlocksPlugin extends Plugin {
                             .setTitle('Tint block')
                             .setIcon('paint-bucket')
                             .onClick(() => {
-                                this.toggleBlockTint(editor);
+                                toggleBlockTint(editor, this.settings);
                             });
                     });
                 }
@@ -117,97 +118,6 @@ export default class TintedBlocksPlugin extends Plugin {
                  }
             }
         });
-    }
-
-    toggleBlockTint(editor: Editor) {
-        const cursor = editor.getCursor();
-        const lineCount = editor.lineCount();
-        const startMarker = this.settings.blockStartMarker;
-        const endMarker = this.settings.blockEndMarker;
-        
-        // Check if we are inside a block
-        let startLine = -1;
-        let endLine = -1;
-        let foundStart = false;
-        let foundEnd = false;
-
-        // Look upwards for start
-        for (let i = cursor.line; i >= 0; i--) {
-            const lineText = editor.getLine(i);
-            if (lineText.startsWith(startMarker)) {
-                startLine = i;
-                foundStart = true;
-                break;
-            }
-            if (lineText.startsWith(endMarker) && i < cursor.line) {
-                break;
-            }
-        }
-
-        // Look downwards for end
-        if (foundStart) {
-            for (let i = cursor.line; i < lineCount; i++) {
-                const lineText = editor.getLine(i);
-                if (lineText.startsWith(endMarker)) {
-                    endLine = i;
-                    foundEnd = true;
-                    break;
-                }
-                if (lineText.startsWith(startMarker) && i > cursor.line) {
-                    break;
-                }
-            }
-        }
-
-        if (foundStart && foundEnd) {
-            // Remove the block
-            // Order matters: remove bottom first so line numbers don't shift
-            editor.replaceRange('', { line: endLine, ch: 0 }, { line: endLine + 1, ch: 0 });
-            editor.replaceRange('', { line: startLine, ch: 0 }, { line: startLine + 1, ch: 0 });
-        } else {
-            // Add block
-            if (editor.somethingSelected()) {
-                const selectionStart = editor.getCursor('from');
-                const selectionEnd = editor.getCursor('to');
-                
-                const startLine = selectionStart.line;
-                const endLine = selectionEnd.line;
-                
-                // If selection ends at the start of a line (e.g. standard line selection), don't include that line
-                let effectiveEndLine = endLine;
-                if (selectionEnd.ch === 0 && selectionEnd.line > selectionStart.line) {
-                    effectiveEndLine = endLine - 1;
-                }
-
-                // Insert End Marker AFTER the last line
-                editor.replaceRange(
-                    `\n${endMarker}\n`,
-                    { line: effectiveEndLine, ch: editor.getLine(effectiveEndLine).length }
-                );
-                
-                // Insert Start Marker BEFORE the first line
-                editor.replaceRange(
-                    `${startMarker}\n`,
-                    { line: startLine, ch: 0 }
-                );
-
-            } else {
-                // No selection: wrap current line
-                const lineContent = editor.getLine(cursor.line);
-                editor.replaceRange(
-                    `${startMarker}\n${lineContent}\n${endMarker}\n`,
-                    { line: cursor.line, ch: 0 },
-                    { line: cursor.line + 1, ch: 0 }
-                );
-                
-                // Restore cursor position relative to the original text
-                // The original text is now on the next line (cursor.line + 1)
-                editor.setCursor({
-                    line: cursor.line + 1,
-                    ch: cursor.ch
-                });
-            }
-        }
     }
 
     toggleInlineHighlight(editor: Editor) {

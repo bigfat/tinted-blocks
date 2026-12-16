@@ -133,7 +133,13 @@ export function createInlineHighlighter(plugin: IPlugin) {
             }
             return builder.finish();
         }
-    }, { decorations: v => v.decorations });
+    }, {
+        // Wrap Markdown formatting in a single padded highlight. Older editors
+        // without the outer facet can still render ordinary decorations.
+        provide: extension => (EditorView.outerDecorations ?? EditorView.decorations).of(
+            view => view.plugin(extension)?.decorations ?? Decoration.none
+        )
+    });
 }
 
 export function processInlineHighlight(element: HTMLElement, settings: TintedBlocksSettings) {
