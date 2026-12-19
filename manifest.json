@@ -1,7 +1,7 @@
 {
 	"id": "tinted-blocks",
 	"name": "Tinted Blocks",
-	"version": "0.6.5",
+	"version": "0.6.6",
 	"minAppVersion": "1.0.0",
 	"description": "Highlight blocks with color. Inspired by Notion and Craft.",
 	"author": "bigfat",

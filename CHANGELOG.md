@@ -1,5 +1,12 @@
 # What's new in Tinted Blocks
 
+## 0.6.6 · 2026-12-19
+
+### Table colors update as you type
+
+- In Live Preview, type `:r:` at the start of a table cell to turn it red immediately. Change or delete the code to update the background without reloading the note. This works in headers too.
+- The code stays hidden while you edit the rest of the cell or move to another cell. Move the cursor back to the code to reveal it.
+
 ## 0.6.5 · 2026-12-16
 
 - Settings now check the Obsidian version before refreshing dependent controls. Older versions keep the original settings layout and fallback colors.

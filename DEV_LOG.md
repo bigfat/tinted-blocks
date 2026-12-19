@@ -341,3 +341,9 @@ CodeMirror split a single highlight around strong and emphasis marks. Each of th
 
 - The 0.6.4 directory scan flagged the method-presence guard for refreshDomState. Use requireApiVersion('1.13.0') before calling it and retain display() for older hosts.
 - Declare ES2020 library types for trimEnd, matchAll and flatMap when checking without ambient Node types. The bundler target is unchanged. Scope legacy color fallbacks to browsers without color-mix.
+
+## 25. Live Preview table refresh · 0.6.6
+
+- Read the active cell prefix from the nested editor document. Obsidian retains a stale preview while editing. Show the marker only when the focused caret is at the prefix.
+- Reapply tint and marker hiding when Obsidian replaces a rendered cell after editing. Batch affected cells per frame, skip nested editor mutations and pause observation during wrapper changes to avoid feedback.
+- Verified in New with character-by-character input, Chinese text, caret movement, color changes, deletion, undo, switching cells and editing a header. No table mutations were observed during the idle check.

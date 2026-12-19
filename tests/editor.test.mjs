@@ -3,7 +3,7 @@ import test from 'node:test';
 import { createJiti } from 'jiti';
 
 const load = createJiti(import.meta.url);
-const { highlights, scanBlocks } = load('../src/syntax.ts');
+const { cellPrefix, highlights, scanBlocks } = load('../src/syntax.ts');
 const { toggleInlineHighlight } = load('../src/toggle-inline.ts');
 const { toggleBlockTint } = load('../src/toggle-block.ts');
 
@@ -148,4 +148,16 @@ test('mixed selections invert each content line and preserve both untouched colo
     assert.equal(editor.transactions, 1);
     toggleBlockTint(editor, blockSettings);
     assert.equal(editor.getValue(), input);
+});
+
+test('table prefix stays anchored while typing, recoloring and deleting', () => {
+    for (const invalid of ['', ':', ':r', ':z:text', 'text :r:', '\n:r:', '| :r:', '`:r:`']) {
+        assert.equal(cellPrefix(invalid), null);
+    }
+    for (const tail of ['', '中', '中文', '**bold**', ' :b:']) {
+        assert.deepEqual(cellPrefix(':r:' + tail), { from: 0, to: 3, color: 'red' });
+    }
+    for (const [code, color] of Object.entries({ r: 'red', g: 'green', b: 'blue', y: 'yellow', c: 'cyan', m: 'magenta', a: 'gray' })) {
+        assert.deepEqual(cellPrefix(' \t:' + code + ':改色'), { from: 2, to: 5, color });
+    }
 });

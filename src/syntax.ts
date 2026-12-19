@@ -78,3 +78,11 @@ export function scanBlocks(lines: Iterable<string>, start: string, end: string, 
         first, last, color: blockColor(header.slice(start.length), fallback)
     }));
 }
+
+// Only the first line of a cell owns its color. Whitespace is not part of the marker.
+export function cellPrefix(line: string) {
+    const match = /^[ \t]*:([rgbycma]):/.exec(line);
+    if (!match?.[1]) return null;
+    const to = match[0].length;
+    return { from: to - 3, to, color: colorName(match[1]) };
+}
