@@ -347,3 +347,8 @@ CodeMirror split a single highlight around strong and emphasis marks. Each of th
 - Read the active cell prefix from the nested editor document. Obsidian retains a stale preview while editing. Show the marker only when the focused caret is at the prefix.
 - Reapply tint and marker hiding when Obsidian replaces a rendered cell after editing. Batch affected cells per frame, skip nested editor mutations and pause observation during wrapper changes to avoid feedback.
 - Verified in New with character-by-character input, Chinese text, caret movement, color changes, deletion, undo, switching cells and editing a header. No table mutations were observed during the idle check.
+
+## 26. Table marker helper · 0.6.7
+
+- Use Obsidian's createSpan for rendered cell markers to address the prefer-create-el warning. Keep the original text node and insertion point.
+- Verified in New in Live Preview and Reading View, including headers, edits and marker removal. The HQ trial ran the same JavaScript before release.

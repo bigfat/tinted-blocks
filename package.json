@@ -1,6 +1,6 @@
 {
 	"name": "tinted-blocks",
-	"version": "0.6.6",
+	"version": "0.6.7",
 	"description": "Tinted Blocks: add background color to blocks in Obsidian.",
 	"main": "main.js",
 	"type": "module",

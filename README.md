@@ -8,9 +8,9 @@ Color a whole passage, mark a phrase, or tint a table cell in Obsidian. Your not
 
 **The demo uses custom shortcuts.** To set them up, go to **Settings → Hotkeys** and search for **Tinted Blocks**.
 
-## What's new in 0.6.6
+## Recent updates
 
-Table colors now update as you type in Live Preview. Start a cell with `:r:` to turn it red. Continue typing to hide the marker, or move the cursor back to the start to edit it. [See all changes](https://github.com/bigfat/tinted-blocks/blob/main/CHANGELOG.md)
+Table colors update as you type in Live Preview. Start a cell with `:r:` to turn it red. Continue typing to hide the marker, or move the cursor back to the start to edit it. Version 0.6.7 uses Obsidian’s built-in helper to render table markers. [See all changes](https://github.com/bigfat/tinted-blocks/blob/main/CHANGELOG.md)
 
 ## Try it in your note
 

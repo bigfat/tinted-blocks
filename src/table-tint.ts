@@ -43,8 +43,7 @@ function renderCell(cell: HTMLElement) {
     if (node.parentElement?.hasClass('tinted-cell-marker-wrapper')) return;
     const text = node as Text;
     text.splitText(prefix.to);
-    const span = content.ownerDocument.createElement('span');
-    span.className = 'tinted-cell-marker-wrapper';
+    const span = createSpan({ cls: 'tinted-cell-marker-wrapper' });
     text.before(span);
     span.append(text);
 }

@@ -1,5 +1,11 @@
 # What's new in Tinted Blocks
 
+## 0.6.7 · 2026-12-27
+
+### Table marker maintenance
+
+Tinted Blocks now uses Obsidian’s built-in `createSpan` helper to hide color codes in rendered table cells. Table colors and cursor behavior work as in 0.6.6. Your notes, settings and hotkeys need no changes.
+
 ## 0.6.6 · 2026-12-19
 
 ### Table colors update as you type
